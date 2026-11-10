@@ -1,0 +1,1728 @@
+ ▐▛███▛█   Claude Code v2.1.310
+▝▜██████▀  Fable 5.1 · Claude Max
+ ▝▝   ▝▝   ~/cmux/crust
+
+
+❯ /model                                                                        
+  ⎿  Set model to Fable 5.1 and saved as your default for new sessions
+
+❯ /model 
+  ⎿  Kept model as Fable 5.1
+
+❯ angenommen wir würden unser cmux linux in rust nachbauen, dann hätten wir     
+  evtl. die option auf cmux v2 umzusteigen oder evtl. auch andere kombinationen 
+  in betracht zu ziehen oder kombinationen aus bestehenden ideen wie            
+  beispielsweise: '                                                             
+   Projekt     Was es ist     Warum relevant für euch                           
+                                                                                
+  cc-code    Claude-Code-Alternative in Rust + Ratatui, ACP-Support,            
+  Multi-Model    Stärkster Kandidat: spricht euer Protokoll (ACP) und euren     
+  Modell-Kontrakt (OpenAI-kompatibel → lemond)                                  
+  Martty    Rust/Ratatui-Client für DeepSeek-Harness & ACP-kompatible Agents,   
+  Plugins, Tools, Subagents, durable sessions    Der ACP-Client-Layer, den eure 
+  App brauchen würde; „durable sessions" = euer Archiv-Use Case                 
+  SynapsCLI    „Terminal native agent harness with tools, extensions and        
+  subagents" — 15 MB, 2 ms Boot    Kleinster Harness-Kern der Liste; gut        
+  lesbarer Ausgangspunkt für ein eigenes Core-Forking                           
+  VT Code / Forge / orbit-cli    weitere Rust-Coding-Agenten (TUI, teils MCP)   
+   Vergleichs-Kandidaten für Edit-Strategien und Tool-Registries                
+  Tree Ring Memory    Local-first Memory für Agents: SQLite-FTS, Audit,         
+  Forgetting, Consolidation + Ratatui-Konsole    Trifft euer                    
+  Agent-Memory-Problem fast 1:1 — Konzeptquelle (eure Umsetzung bleibt          
+  Hypercore+verschlüsselt, aber Audit/Consolidation-Ideen sind direkt           
+  übertragbar)                                                                  
+  ' ... lass uns bitte ein verzeichniss erstellen namens "crust" und dort einen 
+  supertiefen feature-vergleich ziehen und dabei mögliche technische            
+  kombinationen ebenso in betracht ziehen                                       
+
+● Ich lege crust/ an und ziehe einen tiefen Vergleich: zuerst schaue ich, was im
+  Repo schon an Rewrite-Überlegungen und cmux-v2-Hinweisen liegt, dann
+  recherchiere ich die genannten Rust-Projekte parallel.
+
+  Listed 1 directory, ran 4 shell commands (ctrl+o to expand)
+
+● 4 background agents launched (↓ to manage)
+   ├ Research cc-code and Martty
+   ├ Research SynapsCLI, VT Code, Forge, orbit-cli
+   ├ Research Tree Ring Memory and agent memory
+   └ Research Rust GTK terminal stack feasibility
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Während die vier parallelen Research-Agenten weiterlaufen, prüfe ich jetzt den
+  Upstream-Stand von cmux-tui und die Größe der geteilten CLI. · summary
+
+  Listed 1 directory, ran 4 shell commands (ctrl+o to expand)
+
+● Write(01-ist-zustand-cmux-adw.md)
+  ⎿  Wrote 148 lines to 01-ist-zustand-cmux-adw.md
+      1 # 01 — Ist-Zustand: was ein Rust-Rewrite ersetzen müsste
+      2 
+         Dieses
+      4 Dokument ist die **Inventur**: was der Swift-Port heute kann, wie
+         groß er
+        * oder
+      6 *geerbt* werden könnten. Die Bewertung der Kandidaten steht in 02
+        –05, die
+      8 
+      9 ## 1. Größe — die Zahl, die alles kalibriert
+     … +202 lines (ctrl+o to expand)
+
+● Inventur-Dokument crust/01 steht. Ich warte auf den Upstream-Fetch und die
+  vier Research-Agenten; derweil prüfe ich, ob der Fetch inzwischen durch ist.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(README.md)
+  ⎿  Wrote 34 lines to README.md
+       1 # crust — Rust-Rewrite des cmux-Linux-Ports: Tiefenvergleich und
+       2 
+         Rust nach.
+         Core
+         ionen aus
+       6 bestehenden Rust-Agent-Projekten (cc-code, Martty, SynapsCLI, VT
+       7 Forge, orbit-cli, Tree Ring Memory) in Betracht zu ziehen. Diese
+       8 Verzeichnis zieht den Vergleich und spannt den Kombinationsraum 
+       9 
+         s Ports
+     … +49 lines (ctrl+o to expand)
+
+● Alles Weitere hängt jetzt an den laufenden Arbeiten: dem Upstream-Fetch
+  (cmux-tui-Stand) und den vier Research-Agenten. Sobald die Ergebnisse
+  eintreffen, schreibe ich 02–07.
+
+✻ Crunched for 6m 26s · done Montag, 17:52
+
+● Background command "Fetch upstream and inspect cmux-tui tree layout" completed
+(exit code 0)
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Write(02-cmux-v2-cmux-tui.md)
+  ⎿  Wrote 94 lines to 02-cmux-v2-cmux-tui.md
+      1 # 02 — "cmux v2": Upstreams Rust-Core `cmux-tui` (Refresh 2026-10
+      2 
+      3 "cmux v2" meint hier Upstreams zweite Architektur: ein autoritati
+        ver
+         Web,
+      5 privates macOS-Frontend `cmux-lite`), öffentlich adressiert als
+      7 [`docs/linux-port/COMPARISON.md`](../docs/linux-port/COMPARISON.m
+        d)
+      8 (Stamp 2026-08-21). Dieses Kapitel misst nur, **was sich seitdem 
+      9 hat** und was das für einen Rust-Rewrite bedeutet.
+     … +144 lines (ctrl+o to expand)
+
+› Message from general-purpose
+  # Tree Ring Memory – Steckbrief (Stand 2026-10-26)
+
+  ## Identifikation
+  Nur ein Kandidat gefunden; keine Mehrdeutigkeit.
+
+  - **Repo:** https://github.com/TerminallyLazy/Tree-Ring-Memory (Homepage:
+  https://terminallylazy.github.io/Tree-Ring-Memory/)
+  - **Autor:** GitHub-User „TerminallyLazy" (Account seit 2023, 348 öffentliche
+  Repos; Klarname nicht ermittelbar). Separates Schwester-Repo:
+  Agent-Zero-Bridge
+  https://github.com/TerminallyLazy/tree-ring-memory-agent-zero
+  - **Lizenz:** MIT (GitHub-API + `Cargo.toml`)
+  - **Alter:** erstellt 2026-07-04 → ~3,5 Monate
+  - **Letzter Push:** 2026-09-17 (Commit `31d7aaf5` „Fix public Codex skill
+  interface packaging (#73)"); letzte Releases v0.15.8–v0.15.13 alle am
+  2026-09-15. Seit 5 Wochen keine Aktivität.
+  - **Stars/Forks/Issues:** 21 ★, 4 Forks, 3 offene Issues (z.B. #55
+  „configurable pressure-driven consolidation policies", #56 „payload-free
+  lifecycle receipts"). 73 PRs/Issues insgesamt – fast alles Self-Merges des
+  Autors.
+  - **Reife-Selbstlabel:** „protocol-preview" (README); ein Reviewer einer
+  awesome-Liste forderte, das in Listings zu nennen
+  (https://github.com/rossbuckley1990-hash/awesome-agent-memory/pull/2).
+
+  ## Stack & Crates
+  Workspace `Cargo.toml` (Version 0.15.13, Edition 2021), drei Crates:
+  - `tree-ring-memory-core` – Modelle, Validierung, Sensitivity, Recall-Scoring,
+  Consolidation-/Maintenance-/Audit-Planung; Deps: chrono, regex, serde,
+  serde_json, sha2, thiserror, uuid, libc, once_cell. **Keine DB-Abhängigkeit**
+  (reine Logik).
+  - `tree-ring-memory-sqlite` – **rusqlite 0.32** (features `bundled`,
+  `functions`), kein sqlx.
+  - `tree-ring-memory-cli` – Binary `tree-ring`; clap 4, **ratatui 0.30.2**,
+  semver.
+  - **FTS5: ja** (`CREATE VIRTUAL TABLE memory_fts USING fts5(id UNINDEXED,
+  summary, details, tags, source_ref)`).
+  - **Embeddings/Vektoren: nein.** `Cargo.lock` enthält kein
+  fastembed/onnx/candle/sqlite-vec. Recall ist rein lexikalisch (FTS5 +
+  Regex-Term-Matching) plus Heuristik-Scoring.
+  - Quelle:
+  https://github.com/TerminallyLazy/Tree-Ring-Memory/blob/main/Cargo.toml,
+  `crates/*/Cargo.toml`
+
+  ## Datenmodell
+  **Tabellen** (`crates/tree-ring-memory-sqlite/src/lib.rs`, Schema-Version 3,
+  WAL + busy_timeout 30 s):
+  - `memories`: id, created_at, updated_at, project, agent_profile, workflow_id,
+  session_id, operation_id, scope, ring, event_type, summary, details,
+  source_json, tags_json, salience REAL, confidence REAL, sensitivity,
+  retention, expires_at, supersedes_json, superseded_by, links_json,
+  review_json, raw_json
+  - `memory_fts` (FTS5), `consolidations` (period_type, period_key,
+  source_memory_ids_json, output_memory_ids_json, status, notes),
+  `operation_claims` (SHA-256-Namespace-Hash → memory_id, Idempotenz),
+  `redaction_tombstones`, `store_policy`, `authorization_audit` (aus
+  `policy.rs`)
+  - Trigger `memories_writer_protocol_insert/update/delete` erzwingen eine
+  registrierte Scalar-Funktion `tree_ring_writer_protocol()` – fremde/alte
+  Clients können nicht schreiben.
+
+  **Was „Tree Ring" bedeutet** (`docs/protocol/memory-event.md`): Rings sind
+  **Verdichtungs-/Bedeutungsschichten**, keine reinen Zeitschichten, aber mit
+  zeitlicher Konnotation:
+  - `cambium` = frisch, aktiv (Default) · `outer` = jüngere Zusammenfassung ·
+  `inner` = ältere, stärker komprimiert · `heartwood` = dauerhafte Wahrheiten
+  (Regeln, Präferenzen, Entscheidungen) · `scar` = wichtige negative Lektion,
+  bleibt sichtbar · `seed` = unerledigte Hypothese/Zukunft.
+  - **Wichtig:** Es gibt **keinen automatischen Ring-Übergang nach Alter**. Der
+  Ring wird beim Schreiben gesetzt (`default_ring = cambium`), bei Consolidation
+  für die Summary neu gewählt, bei Revolve-Import gemappt (promoted→heartwood,
+  rejected→scar, deferred→seed, observed→outer). Im Code finden sich keine
+  Age/Demote-Pfade (grep nach `SET ring`/`demote` leer). Das Issue #55
+  (pressure-driven consolidation) bestätigt, dass druck-/altersgetriebene
+  Policies noch Design sind.
+
+  **Consolidation** (`core/src/consolidation.rs`): deterministisch, **ohne
+  LLM**. Perioden `daily|weekly|monthly|yearly|manual`; `period_key` z.B.
+  `2026-10-26`/`2026-10`. Kandidaten werden nach (project, scope,
+  agent/workflow/session-Partition, ring, event_type, sensitivity_bucket)
+  gruppiert und pro Gruppe zu einer Summary-Memory mit `source`-Links auf die
+  Quell-IDs zusammengefasst. Ziel-Ring: daily/manual → `outer`,
+  weekly/monthly/yearly → `inner`. Idempotent pro (period, source set) via
+  `consolidations`-Tabelle; `--dry-run`; `--force`. Sensible, nicht-geheime
+  Memories werden ohne Rohtext zusammengefasst und als `needs_review` markiert;
+  secret-like werden ausgeschlossen.
+
+  **Recall-Scoring** (`core/src/recall.rs`), explizit und erklärbar
+  (`explain_ranking`):
+  `score = 0.25·textual + 0.25·salience + 0.25·confidence + 0.20·recency +
+  0.05·source_authority + ring_boost`
+  - `recency = exp(-age_days/30)` (30-Tage-Halbwerts-ähnlicher Decay – nur im
+  Ranking, nicht als Löschung)
+  - `source_authority`: user 1.0, contract 0.9, eval 0.8, file 0.7, tool 0.6,
+  summary 0.5, manual 0.4
+  - `ring_boost`: scar +0.2 bei Failure-Begriffen in der Query, heartwood +0.15
+  bei „preference/rule/constraint/decision/durable", seed +0.12.
+  - Superseded Memories sind standardmäßig aus Recall ausgeschlossen.
+
+  **Forgetting** (`core/src/maintenance.rs`, CLI `forget`/`maintain`): kein
+  statistischer Decay-Löscher. Mechanismen: (a) `expires_at` + `retention` →
+  `maintain --apply-expired` löscht abgelaufene temporäre Memories (Plan erst,
+  Apply explizit); (b) `forget --mode delete` mit Grund; (c) Redaction
+  (`--apply-secret-redactions`) hinterlässt Tombstone in `redaction_tombstones`;
+  (d) Supersession (`supersedes`/`superseded_by`) als Soft-Verdrängung; (e)
+  `--repair-fts`.
+
+  **Audit** (`core/src/audit.rs`, nicht-mutierend): Typen `stale`, `sensitive`,
+  `low_confidence`, `supersession`, `contradictions` (konservative Kandidaten
+  über Gegensatzpaare wie use/avoid), Severity critical/high/medium/low.
+  Separat: `authorization_audit` protokolliert erlaubte/verweigerte geschützte
+  Writes (nur Hash des Coordinator-Tokens). **Es gibt keinen generellen
+  Append-only-Änderungs-Log aller Memory-Mutationen** – Provenance läuft über
+  `source` (type/ref/quote), `links`, `supersedes` und die
+  `consolidations`-Tabelle. Issue #56 will „payload-free lifecycle receipts" für
+  forget/redact nachreichen.
+
+  ## Schnittstellen
+  - **CLI `tree-ring`** ist die einzige Programm-Schnittstelle: `init, remember,
+  capture, evidence, recall, forget, export, import, audit, consolidate,
+  maintain, policy, dox sync, revolve sync, integrations scan|status|certify,
+  recall-quality, welcome, tui, update`. JSON-Ausgabe für Skripte
+  (`commands/scriptable.rs`).
+  - **TUI** `tree-ring tui` (Ratatui) mit `/search`, `/remember`, `/sync`,
+  `/export`, Store-Watch, animiertem „Ring-Mark".
+  - **Library:** Die Crates sind technisch nutzbar (`pub use` in core/sqlite),
+  aber nicht auf crates.io veröffentlicht und API nicht als stabil dokumentiert
+  (README nennt keine Library-Nutzung).
+  - **MCP: nein. HTTP: nein.** (README, Datei-Tree, keine entsprechenden
+  Crates.)
+  - **Agent-Nutzung:** „instruction-only" Plugins/Skills für Claude Code und
+  Codex (`.claude-plugin/marketplace.json`, `skills/`, `plugins/`):
+  Lifecycle-Hooks rufen bei Session-/Subagent-Start `recall` und injizieren
+  Kontext; bei Stop ein „Checkpoint", bei dem der Agent 0–3 Kandidaten über
+  `tree-ring capture` einreicht. **Explizit kein Transkript-Scraping.**
+  Harness-Status: `configured|active|needs-plugin|needs-user-review`; `active`
+  erst nach „receipt" einer echten Session
+  (`docs/protocol/harness-activation.md`). Agent-Zero-Bridge als eigenes Repo.
+  - **Export/Import:** JSONL mit `tree_ring_memory_export`-Header und
+  `memory_event`-Envelopes (`docs/protocol/memory-event.md`).
+
+  ## Multi-Agent
+  - Felder `project`, `agent_profile`, `workflow_id`, `session_id`,
+  `operation_id` (≤256 Zeichen); Scopes `agent|workflow|session|project|global`,
+  jeder Scope verlangt sein Feld. Scope ist **Routing/Consolidation-Partition,
+  keine Lese-ACL** (Doku wörtlich).
+  - Idempotenz: `operation_id` im Namespace `(project, workflow_id,
+  agent_profile)`; gleicher Payload → bestehende ID, anderer Payload → Fehler.
+  - **Konflikte/Write-Autorisierung:** `policy enable --coordinator <name>`
+  schaltet auf „Coordinated mode": Worker dürfen nur nicht-heartwood
+  `agent`-Scope ihres Profils schreiben; heartwood, shared writes, imports,
+  consolidation-persist, ring changes, maintenance-apply brauchen
+  `TREE_RING_COORDINATOR_TOKEN` (nur Hash gespeichert, `policy rotate`).
+  Nebenläufigkeit über SQLite-WAL-Lock; Test `multi_agent_acceptance` mit 8
+  echten CLI-Workern. **Nur ein Host, lokales FS**;
+  NFS/Cross-Host/Crash-Recovery explizit nicht beansprucht.
+
+  ## Verschlüsselung / Sync
+  - **Keine Verschlüsselung** at rest oder in transit (keine Crypto-Crates außer
+  sha2 für Hashes; README schweigt).
+  - **Kein Geräte-/Cloud-Sync.** „sync" meint nur `dox sync` (AGENTS.md-Dateien
+  als source-linked Summaries) und `revolve sync` (Experiment-Ergebnisse). Für
+  ein Hypercore+Encryption-Design ist also nichts Übernehmbares vorhanden;
+  übernehmbar sind das Event-Envelope-Format (JSONL, append-tauglich),
+  `operation_id`-Idempotenz-Namespaces und das Supersession/Tombstone-Modell –
+  alle drei passen gut auf ein append-only Log.
+
+  ## Reife
+  - Tests: `cargo test --locked`, Acceptance-Tests (multi_agent,
+  harness_activation, dox_path, agent_zero_342, workflow_proof),
+  Performance-Smoke (≈2.500 Imports/s, 10k-Memory-Recall ≈3,5 ms laut README),
+  Quality-Szenarien unter `fixtures/quality/`, CI + Release-Workflow,
+  `scripts/certify-tree-ring.sh`.
+  - Doku: ausführlich, aber stark „marketing-/plan-lastig"
+  (`docs/superpowers/plans|specs`, `docs/launch`, `docs/press-kit.md`);
+  Protokoll-Docs `memory-event.md`, `harness-activation.md`. Beachtlich:
+  Großteil der Doku und Commits trägt Spuren KI-gestützter Entwicklung
+  (Spec→Plan→Implement-Struktur; Einschätzung, nicht belegt).
+  - Risiken: Einzelautor, 21 Stars, 5 Wochen ohne Commit, mehrere Schema-Brüche
+  (v0.12 → schema v1/v2/v3 mit Offline-Migration), schnelle Patch-Kadenz
+  (v0.15.8–13 an einem Tag).
+
+  ## Kurzvergleich
+  | Projekt | Ansatz | Sprache | Schnittstelle | Was Tree Ring anders macht |
+  |---|---|---|---|---|
+  | **mem0** (https://github.com/mem0ai/mem0, 67,8k★, Apache-2.0) |
+  LLM-extrahierte Fakten in Vektor-DB (+optional Graph), Cloud oder self-hosted;
+  OpenMemory-MCP-Server | Python | SDK, REST, MCP | TR: keine LLM-Extraktion,
+  kein Vektorstore, deterministisch & lexikalisch; explizite Rings/Scars statt
+  flacher Faktenliste |
+  | **Letta/MemGPT** (https://github.com/letta-ai/letta, 25,3k★, Apache-2.0) |
+  Agent-Runtime; Agent editiert eigene „memory blocks" (core) + archival/recall
+  Memory, Postgres/SQLite | Python | REST, SDK, ADE-UI | TR ist
+  Framework-agnostische Memory-Datei, kein Runtime; Agent bleibt extern,
+  schreibt über CLI-Hooks |
+  | **Basic Memory** (https://github.com/basicmachines-co/basic-memory, 4,4k★,
+  AGPL-3.0) | Markdown-Dateien als Wissensgraph
+  (Entities/Observations/Relations), SQLite-Index, ab v0.19 Hybrid-Suche mit
+  FastEmbed; optionaler Cloud-Sync | Python | MCP, CLI | TR: Datenbank statt
+  Dateien als Wahrheit, kein MCP, kein Graph; dafür Lifecycle
+  (Consolidation/Audit/Forget) und Write-Policy |
+  | **claude-mem** (https://github.com/thedotmack/claude-mem, 103k★, Apache-2.0)
+  | Claude-Code-Plugin, erfasst Tool-Use-Observations via Hooks, komprimiert
+  mit KI, SQLite FTS5 + Chroma-Vektoren, Worker-HTTP | TypeScript/Bun | Hooks +
+  MCP (search/timeline/get_observations) | TR: kein automatisches Mitschneiden
+  („0–3 Kandidaten pro Stop", kein Scraping), kein LLM/Vektoren, Multi-Harness
+  (Codex, Agent Zero) |
+  | **erinra** (https://github.com/alphaleonis/erinra-mcp, crates.io 0.3.0, MIT,
+  1★) | Rust-Single-Binary, SQLite FTS5 + sqlite-vec + fastembed (Nomic),
+  RRF-Fusion; archive/merge/supersedes-Links, kein Decay | Rust | MCP stdio (11
+  Tools) | Nächster Rust-Verwandter; erinra hat MCP + Embeddings, TR hat Rings,
+  Consolidation, Audit, Coordinator-Policy, TUI |
+  | **rustmem** (https://github.com/Adaimade/R-Mem, crates.io 0.3.0) | „leichtes
+  Rust-mem0", SQLite-backed, laut Listing „MCP ready" | Rust | Library/MCP
+  (nicht verifiziert) | nicht tiefer geprüft |
+
+  (cognee: https://github.com/topoteretes/cognee, 32,8k★, Python, graph-native
+  ECL-Pipeline mit MCP – als Daten-Ingestion-Plattform eher kein direkter
+  Vergleich.)
+
+  ## Für die eigene Umsetzung übernehmbare Konzepte (Einschätzung)
+  1. `memory_event`-Envelope mit `source{type,ref,quote}`, `salience`,
+  `confidence`, `supersedes/superseded_by`, `expires_at/retention`,
+  `review{needs_review,...}`.
+  2. Explizites, erklärbares Scoring (feste Gewichte +
+  30-Tage-Exponential-Recency + Source-Authority-Tabelle) statt
+  Black-Box-Embeddings.
+  3. Rings als semantische Schichten + deterministische Perioden-Consolidation
+  (idempotent über period_key + Quell-Set) – gut auf einen Hypercore-Append-Log
+  abbildbar, da Summaries neue Events mit Links sind.
+  4. `operation_id`-Idempotenz im `(project, workflow, agent)`-Namespace und
+  Tombstones statt In-Place-Delete.
+  5. Nicht übernehmen: FTS5-Trigger-Protokoll-Hack, fehlende Lese-ACL, fehlender
+  Mutations-Log.
+
+  ## Quellen
+  - Repo/README: https://github.com/TerminallyLazy/Tree-Ring-Memory ·
+  README-Raw:
+  https://cdn.jsdelivr.net/gh/TerminallyLazy/Tree-Ring-Memory@main/README.md
+  - Protokoll: https://github.com/TerminallyLazy/Tree-Ring-Memory/blob/main/docs
+  /protocol/memory-event.md · https://github.com/TerminallyLazy/Tree-Ring-Memory
+  /blob/main/docs/architecture/rust-core-status.md
+  - Code: `crates/tree-ring-memory-core/src/{models,recall,consolidation,mainten
+  ance,audit}.rs`, `crates/tree-ring-memory-sqlite/src/{lib,schema,policy}.rs`
+  (Raw via raw.githubusercontent.com, Branch main, Commit 31d7aaf5)
+  - GitHub-API (Stars, Daten, Releases, Issues):
+  https://api.github.com/repos/TerminallyLazy/Tree-Ring-Memory
+  - Listings: https://github.com/ratatui/awesome-ratatui ·
+  https://landscape.jimmysong.io/projects/tree-ring-memory/ ·
+  https://github.com/TerminallyLazy/tree-ring-memory-agent-zero
+  - Vergleich: GitHub-API der genannten Repos (Stars Stand 2026-10-26),
+  https://github.com/alphaleonis/erinra-mcp, https://crates.io/crates/rustmem,
+  https://docs.basicmemory.com/technical/technical-information,
+  https://vectorize.io/articles/mem0-vs-letta
+
+● Agent "Research Tree Ring Memory and agent memory" finished · 3m 48s
+
+● Write(05-memory-tree-ring.md)
+  ⎿  Wrote 144 lines to 05-memory-tree-ring.md
+       1 # 05 — Tree Ring Memory und der Agent-Memory-Markt
+       2 
+         f5`).
+       4 Zweck: Welche *Konzepte* sind in eine eigene Umsetzung (Hypercor
+         e-Log +
+         man das
+       6 Projekt einbaut.
+       7 
+       9 
+      10 | | |
+     … +222 lines (ctrl+o to expand)
+
+● Drei von sieben Kapiteln stehen (01 Inventur, 02 cmux-v2-Refresh, 05 Memory).
+  Die drei übrigen Research-Agenten laufen noch; sobald sie liefern, schreibe
+  ich 03, 04, 06 und 07.
+
+✻ Worked for 2m 11s · done Montag, 17:54
+
+› Message from general-purpose
+  # Recherche: cc-code, Martty, ACP-Stand (2026-10-26)
+
+  ## Namensauflösung
+
+  - **cc-code** → eindeutig https://github.com/cc-claws/cc-code (npm
+  `@cc-claw/code`, in awesome-ratatui via PR #499 aufgenommen). Abgrenzung zu
+  ähnlich klingenden Projekten: `srothgan/claude-code-rust` (Ratatui-Frontend
+  für das echte Claude Code via Agent SDK), `soddygo/claude-code-acp-rs`
+  (Rust-ACP-Adapter für Claude Code), `Kuberwastaken/claurst`
+  (Multi-Provider-Clean-Room-Reimplementation, kein ACP belegt). cc-code selbst
+  gibt an, ein Fork von **Peri** (KonghaYao) zu sein; die ACP-Doku nennt den
+  Vorgängernamen "perihelion".
+  - **Martty** → Hauptrepo https://github.com/openma-ai/Martty (Crate-Name
+  `deepseek-harness-tui`, npm `martty`, früher "DeepSeek Harness TUI").
+  `odellus/Martty` und `william0wang/zcode-acp-martty` sind Forks.
+
+  ---
+
+  ## 1. cc-code — Steckbrief
+
+  **Metadaten** (GitHub API, 2026-10-26)
+  - Repo: https://github.com/cc-claws/cc-code · Org `cc-claws` (Haupt-Committer
+  `wismyzhizi2018`, `cc-claws`) · Lizenz **Apache-2.0**
+  - Erstellt **2026-06-25** (Initial commit "cc-code"), letzter Push
+  **2026-10-26** · 1 114 Commits · **786 Commits in den letzten 30 Tagen**
+  (extrem hohe Frequenz, viele Releases/Tag: npm-v0.6.191…195 allein am 26.10.)
+  - Stars **6**, Forks 2, Contributors (API) **2**, 44 offene Issues/PRs (43
+  Issues + 1 PR)
+  - README-Selbstbeschreibung: "Nobody Coding" — Code von DeepSeek-V4-Pro,
+  Mimo-2.5Pro, GLM-5.1 geschrieben, Menschen geben Richtung (Eigenangabe)
+
+  **Stack** (Workspace-`Cargo.toml`, Crate-Manifeste)
+  - Rust **edition 2021**, resolver 2, Workspace-Version 0.2.0
+  - TUI: **ratatui ≥0.30** (unstable-widget-ref, unstable-rendered-line-info),
+  `tui-textarea-2`; crossterm nur transitiv (nicht direkt gelistet)
+  - Async: **tokio 1**, tokio-util, futures, async-trait
+  - Wichtige Crates: `rmcp 3.5` (MCP), `agent-client-protocol 0.11` + `-schema
+  0.12` + `-tokio 0.11` (alt! aktuell ist 3.5.0), `sqlx 0.8` (sqlite,
+  runtime-tokio), `reqwest 0.13` (rustls), `lsp-types 0.97`, `fluent` (i18n),
+  `arboard`, `syntect`/two_face (Highlighting), `clap 4`, Allokatoren
+  mimalloc/jemalloc, `langfuse-client` (Telemetrie)
+
+  **Architektur**
+  - Workspace-Crates: `cc-agent` (Core: ReAct-Loop, Tool-Trait, ThreadStore,
+  LLM-Adapter, Telemetrie — **keine TUI-Abhängigkeit**), `cc-middlewares` (FS,
+  Terminal, MCP, Hooks, Memory, Plugin, Subagent, Skills, Cron, ToolSearch,
+  HITL, Compact), `cc-acp` (Service-Layer: Sessions, Agent-Assembly,
+  Event→ACP-Mapping, Provider-Store, Slash-Commands; `MpscTransport` in-process
+  und `StdioTransport`), `cc-tui` (Binary `cc-code`, enthält `acp_client/` und
+  `acp_server/`), `cc-widgets`, `cc-lsp`, `langfuse-client`
+  - Agent-Loop (cc-agent README): `ReActAgent` mit `max_iterations` (Default
+  10), Middleware-Hooks `before_agent/before_model/after_model/before_tool/after
+  _tool/after_agent/on_error`, Tools laufen parallel, Events
+  `TextChunk/ToolStart/ToolResult/StateSnapshot`
+  - Tool-Registry: `BaseTool`-Trait (name/description/JSON-Schema/invoke),
+  `register_tool`; dreistufig: 12 Core-Tools (Read, Write, Edit, Glob, Grep,
+  Bash, WebFetch, WebSearch, Agent, AskUserQuestion, TodoWrite, Skill), 2
+  Meta-Tools (SearchExtraTools/ExecuteExtraTool), Deferred (Cron*, LspTool,
+  mcp__*)
+  - **Edit-Strategie: String-Match-and-Replace** (str_replace-Semantik, mit
+  Whitespace/CRLF-Diagnose bei Fehlmatch); Write = ganze Datei (oder append).
+  Kein Diff/Patch-Format (spec/global/domains/tools.md)
+  - Permission-Modell: "Auto"-Modus default, fail-closed; deterministische
+  Schicht (User-Rules, Hard-Deny-Liste, Read-only-Fastlane) + **LLM-Judge "JEV
+  Semantic Gate"** (`JEV_MODEL`, default `openrouter/typesafe/jev-1.13`); ohne
+  Credentials LLM-Klassifikator als Fallback; Shift+Tab ↔ Bypass. HITL via
+  `HumanInTheLoopMiddleware` in `before_tool`
+  - **Sandbox: nicht vorhanden/nicht dokumentiert** (Code-Suche nur Treffer in
+  Spec/Issues)
+
+  **Protokolle**
+  - ACP: **als Agent/Server** über stdio (für Zed/IDEs) UND intern als
+  Client-Transport zwischen TUI und cc-acp (MPSC). Implementiert: initialize,
+  session/new|load|resume|close|list|fork|prompt|cancel|set_mode|set_model|set_c
+  onfig_option, request_permission, AskUser via elicitation. **Nicht**: fs/*,
+  terminal/*. Dass cc-code als ACP-**Client** *externe* Agents anbindet, ist
+  nicht belegt.
+  - MCP: **Client** via rmcp, `.mcp.json` (`mcpServers`),
+  OAuth-Flow/Callback-Server/Reconnect vorhanden (Dateien `mcp/oauth_flow.rs`,
+  `client_oauth.rs`); Tools `mcp__server__tool`
+  - Modell-APIs: `llm/anthropic` (mit Prompt-Cache) und `llm/openai`
+  (OpenAI-kompatibel: DeepSeek, GLM, MiMo, Kimi). **Ollama: 0 Treffer** (nur
+  über OpenAI-kompatiblen Endpoint denkbar, unbelegt). Streaming: SSE,
+  `invoke_streaming`
+
+  **Features**: Subagents (Agent-Tool, `.claude/agents/*.md`, fork- und
+  background-Modus, 4 Built-ins explore/general-purpose/plan/verification),
+  Plugins (`enabledPlugins` in `~/.cc-code/settings.json`,
+  Marketplace-Installer, liefern Skills/Hooks/MCP), Hooks
+  (Command/Prompt/Http/Agent, 14 Events, Exit 0/1/2 = Allow/Warn/Block,
+  Circuit-Breaker), Sessions (**SQLite** via `SqliteThreadStore` +
+  `FilesystemThreadStore`, rewind/resume/fork), Memory (`MemoryMiddleware`,
+  MEMORY.md-Index; Issue #732 belegt doppelte Injektion), Slash-Commands
+  (/compact /clear /rewind /recap /commit /review /init /lang /gc), Skills
+  (Skill-Tool, `/skill-name`, `context: fork`), Multi-Model: Provider-Switch +
+  separates Compact-Modell + Klassifikator-Modell (kein belegtes Task-Routing),
+  Kompaktierung: Micro-Compact bei 70 %, Full bei 85 %, Re-Injektion von
+  Invarianten. `.claude/`-Kompatibilität (agents, skills, hooks, MCP, CLAUDE.md)
+  ist Kernversprechen.
+
+  **Embedding in einen GTK4-Rust-Client**: Trennung Core/UI ist **sauber**:
+  `cc-agent` und `cc-acp` sind Library-Crates ohne ratatui; cc-acp bietet
+  pluggable Transport (MPSC in-process) und mappt Events auf ACP-Notifications.
+  Einbetten = eigenen Transport/Frontend an cc-acp hängen oder cc-code einfach
+  als ACP-stdio-Agent spawnen. Risiko: nicht auf crates.io, pinned auf ACP-Crate
+  0.11, API in sehr schnellem Fluss (786 Commits/Monat).
+
+  **Reife**: CI (`ci.yml`: build/test/clippy -D warnings, OS-Matrix inkl.
+  Windows), ~360 Testdateien im Tree, viel interne Doku (spec/, docs/acp, PRDs,
+  ADR kameo-Actor). Offene Issues: PERF-Themen (Session-Restore, syntect,
+  diff-Highlighting), Background-Task-Kill-Benachrichtigung (#751).
+  Release-Assets ca. **10 MB tar.gz** je Plattform; RAM ~50 MB (Eigenangabe);
+  Startzeit nicht beziffert.
+
+  Quellen: https://github.com/cc-claws/cc-code ·
+  https://raw.githubusercontent.com/cc-claws/cc-code/main/Cargo.toml ·
+  …/cc-agent/README.md · …/cc-acp/README.md · …/cc-middlewares/README.md ·
+  …/spec/global/domains/tools.md · …/docs/acp/acp-implementation-report.md
+
+  ---
+
+  ## 2. Martty — Steckbrief
+
+  **Metadaten**
+  - Repo: https://github.com/openma-ai/Martty · Org **openma-ai**
+  (Haupt-Committer `hrhrng`, viele Commits von Devin-AI-Bot) · Lizenz **MIT** ·
+  Website martty.sh
+  - Erstellt **2026-08-13** (Erstcommit "dsh-tui: grok-style TUI over the
+  deepseek-harness JSON-RPC protocol"), letzter Push **2026-10-17** (v0.3.3) ·
+  498 Commits insgesamt · Stars **80**, Forks 9, Contributors **7**, 7 offene
+  Issues
+  - README: "nicht mit DeepSeek oder xAI affiliiert"
+
+  **Stack** (`Cargo.toml`)
+  - **Ein einzelnes Binary-Crate** `deepseek-harness-tui` 0.3.3, edition 2021,
+  kein Workspace, keine lib
+  - **ratatui 0.30.2**, **crossterm 0.29**, ratatui-textarea, ratatui-explorer,
+  tui-markdown, tui-tree-widget, pulldown-cmark, image (png)
+  - **tokio 1.53** (rt-multi-thread), futures, tokio-util
+  - **agent-client-protocol 2.0.0** mit Features `unstable_auth_methods,
+  unstable_elicitation, unstable_end_turn_token_usage, unstable_session_fork`
+  - Release-Profil: fat LTO, stripped; Linux-Binary statisch (musl) geprüft in
+  CI
+
+  **Architektur** (docs/architecture.en.md)
+  - Zwei Prozesse: **DSH Host** (Node/Cordis-Plugin-Tree + ACP-Plugin =
+  ACP-Agent) und **Martty Client** (Node/Cordis-Client-Tree: Themes, Slots,
+  Overlays, Session-Service). Der **Rust-"Painter"** besitzt nur TTY, Input,
+  Keymap, Clipboard, Rendering; er wird vom Node-Client über fd 3/4 (Mux, Domain
+  `_dsh/cordis/tui/*`) mit Snapshots gefüttert. **Die Agent-Logik ist nicht in
+  Rust**, sondern im DSH-Host bzw. in jedem angebundenen ACP-Agent.
+  - Kein eigener Agent-Loop, keine Tool-Registry, keine Edit-Strategie, kein
+  Permission-Modell: all das liefert der Agent. Martty zeigt nur
+  `/permission`-Modi an, die der Agent per ACP advertised. Sandbox: Agent-Sache
+  (DSH-Presets read-only/workspace-write/danger-full-access werden nur erwähnt).
+  - Plugin-System ("Everything Here Is Also A Plugin"): Cordis-Plugins mit
+  `code.host`/`code.client`, 6 Slots, Themes, Overlays; Agent kann Plugins
+  generieren/ausführen/zurückrollen (inspect→generate→run→observe→save);
+  gespeichert unter `$MARTTY_HOME/plugins/<id>/plugin.json`
+
+  **Protokolle**
+  - ACP: **reiner Client** (stdio zum Agent). Nutzt session/new, load,
+  **resume**, **fork** (`/fork`, Capability `sessionCapabilities.fork`), prompt,
+  cancel, set_mode/model/config, authenticate, elicitation,
+  additionalDirectories; implementiert fs- und terminal-Client-Seite
+  (`acp_fs.rs`, `acp_term.rs`). Beliebiger ACP-Agent via
+  `--agent`/`DSH_TUI_AGENT`; **ACP-Registry**-Integration (`martty harness
+  find/add/use`, cdn.agentclientprotocol.com/registry) mit
+  npx/uvx/binary-Download + SHA-256.
+  - MCP: **nicht erwähnt** (Agent-Sache). Modell-APIs: keine eigenen — `/model`
+  wählt, was der Agent advertised. Default-Agent: gebündeltes
+  `@openma/deepseek-harness-acp` 0.4.39. Streaming: ja (ACP session/update).
+
+  **Features**: Subagents nur als Timeline-Anzeige; Plugins (s.o.);
+  Hooks/Skills/Memory/Kompaktierung: nicht im Client (Skill
+  `tui-plugin-development` nur für Plugin-Erzeugung); **Sessions: "durable" =
+  Listing des Agents (session/list) mit Fallback auf lokale JSONL-Records**
+  (`src/sessions.rs`; Speicherort nicht dokumentiert; kein SQLite);
+  Slash-Commands /new /resume /fork /model /agent /harness /permission /image
+  /clip /vim /effort /status; Queue + Steering während eines Turns; `!cmd`
+  lokale Shell; Vim-Modus; i18n zh/en.
+
+  **Embedding in GTK4-Client**: **Schlecht geeignet als Crate** — kein
+  lib-Target, Rust-Teil ist ein Painter, der vom Node/Cordis-Client gesteuert
+  wird; eigenständige Nutzung erfordert Node.js ≥22.19 und das fd-3/4-Protokoll.
+  Wiederverwendbar sind allenfalls Teile (ACP-Client-Glue `src/acp*.rs`,
+  Markdown-Rendering) per Copy. Das verwertbare Muster für cmux ist eher *Martty
+  als Referenz, wie ein ACP-Client aussieht*, nicht als Dependency.
+
+  **Reife**: CI nur im Release-Workflow (`cargo test --locked`, `npm test` mit
+  ~60 Node-Tests, dsh-Profil-Install-Matrix, 5 Plattform-Builds); 55 Dateien
+  unter `tests/` (Unit-Tests zu acp/app/bus/…); gute Doku (architecture,
+  plugins, sessions, harness-management, je zh/en). Offene Issues: Status-Labels
+  bei Nicht-DSH-Agents (#170), ACP-Auth-Race (#168), "stop reaching into dsh
+  internals" (#159). Native Binary-Pakete **~3,5 MB tgz**; Startzeit nicht
+  angegeben.
+
+  Quellen: https://github.com/openma-ai/Martty ·
+  https://raw.githubusercontent.com/openma-ai/Martty/main/Cargo.toml ·
+  …/README.en.md · …/docs/architecture.en.md · …/docs/sessions.en.md ·
+  https://agentsmd.io/deepseek-harness/plugins/Martty (Aggregator; 69
+  Stars/v0.2.31 dort veraltet)
+
+  ---
+
+  ## 3. ACP-Stand (2026-10)
+
+  - **Spec**: https://github.com/agentclientprotocol/agent-client-protocol (4
+  516 Stars, Apache-2.0, erstellt 2025-06). Stabiles Protokoll **v1**;
+  Spec-Releases v1.12.0 / schema-v1.26.0 (2026-10-16); **v2 ist Draft/Alpha**
+  (`schema-v2.0.0-alpha.9`, opt-in `unstable_protocol_v2`):
+  Session-State/Foreground-Lifecycle, Replay-IDs, Entity-IDs, Subagent-RFD
+  (1.10.0), MCP-over-ACP (unstable). Stabilisiert 2026: Session Config Options,
+  session/list, session notices, session compaction (1.11.0). Governance: Zed +
+  JetBrains (JetBrains-Mitarbeiter Lead Maintainer seit 02/2026), RFD-Prozess,
+  Zulip; keine Foundation belegt. Remote-Agents (HTTP/WS) laut Doku "work in
+  progress".
+  - **Rust-Crate `agent-client-protocol`**: **3.5.0** (2026-10-22), Repo
+  https://github.com/agentclientprotocol/rust-sdk (230 Stars), edition 2024,
+  Apache-2.0, Maintainer Agus Zubiaga/Ben Brandt; 5,6 Mio. Downloads gesamt,
+  ~550 k/Monat, 228 abhängige Crates; 85 Releases, Major-Bumps 2.x→3.x binnen
+  Wochen (3.0.0 am 2026-10-06 bis 3.5.0 am 22.10.) — API bewegt sich schnell;
+  Begleit-Crates `-schema`, `-tokio`, `-rmcp`, `-conductor`, HTTP/WS-Transports,
+  `acpx` CLI. Reifegrad: stabil für v1, viele `unstable_*`-Flags.
+  - **Agents** (agentclientprotocol.com/get-started/agents): **Claude Code nur
+  via Adapter** (`claude-agent-acp`, Zed-SDK-Adapter), **Codex CLI via Adapter**
+  (`codex-acp`), Pi via `pi-acp`; ohne Adapter-Vermerk gelistet (also nativ,
+  Seite sagt es nicht explizit): Gemini CLI, OpenCode, Goose, Kimi CLI, Qwen
+  Code, Cline, Cursor, Mistral Vibe, Kiro CLI, Junie, GitHub Copilot (public
+  preview), OpenHands, Factory Droid, Docker cagent, Hermes u. v. m. (~50
+  Einträge).
+  - **Clients** (…/get-started/clients, >150): Zed, JetBrains (AI Assistant
+  built-in), Neovim (CodeCompanion, agentic.nvim, avante.nvim, hermes.nvim),
+  Emacs (agent-shell.el), VS Code (mehrere Extensions), Qt Creator, Sublime,
+  Obsidian, marimo/Jupyter-Kernel; CLI/TUI: acpx, Martty, Toad, Raven;
+  Rust-Desktop-Clients existieren bereits (necoder/GPUI, oxi/egui, Superlite,
+  Vibex).
+
+  **Einordnung für cmux-Port (Fakten-basiert, Bewertung markiert)**: Von beiden
+  ist nur cc-code als Rust-Core einbettbar (cc-agent/cc-acp lib-Crates, aber
+  nicht veröffentlicht und auf ACP 0.11 pinned). Der robustere Weg ist
+  vermutlich (Einschätzung), den GTK-Client als generischen **ACP-Client** mit
+  `agent-client-protocol 3.x` zu bauen und cc-code, Claude Code (Adapter),
+  Gemini CLI, OpenCode etc. als Subprozesse zu sprechen — exakt Marttys Modell,
+  nur ohne Node.
+
+  **Nicht ermittelbar**: Startzeiten beider Projekte; cc-code
+  Session-Dateipfade/SQLite-Schema; Martty JSONL-Speicherort; Ollama-Support in
+  cc-code (keine Treffer); ob die "nativ" gelisteten ACP-Agents wirklich ohne
+  Adapter laufen (Seite kennzeichnet nur 4 Adapter explizit).
+
+● cc-code/Martty/ACP-Report ist da. Für Kapitel 03 fehlt noch der Report zu
+  SynapsCLI/VT Code/Forge/orbit-cli, für 04 der Rust-GTK-Stack-Report. Ich warte
+  auf beide und schreibe dann 03, 04, 06 und 07 in einem Zug.
+
+✻ Worked for 3s · done Montag, 17:54
+
+● Agent "Research cc-code and Martty" finished · 5m 8s
+
+› Message from general-purpose
+  # Vier Rust-Coding-Agents im Vergleich (Stand 2026-10-26)
+
+  Methodik: GitHub-API-Metadaten (`gh api`), Shallow-Clones der `main`-Branches
+  und Auswertung von `Cargo.toml`, Quellcode und Doku. Alle Zahlen sind Stichtag
+  2026-10-26. Binary-Größen/Startzeiten sind **Eigenangaben der Projekte**,
+  nicht nachgemessen. Offene Issues = GitHub-Feld `open_issues_count` (enthält
+  PRs).
+
+  ---
+
+  ## 1. SynapsCLI (`synaps`)
+
+  - **Repo:** https://github.com/HaseebKhalid1507/SynapsCLI — Autor Haseeb
+  Khalid (Einzelperson). `telysia-com/SynapsCLI` ist ein Fork vom 2026-10-14
+  (GitHub `fork: true`), nicht das Original.
+  - **Lizenz:** Apache-2.0. **Alter:** erstellt 2026-04-10. **Letzter Commit:**
+  2026-10-26. **Stars:** 52, Forks 6. **Commits:** ~3.259 gesamt, 767 in den
+  letzten 30 Tagen. **Contributors:** 4. Release v0.11.0 (2026-10-26), auf
+  crates.io/Homebrew/AUR/.deb. ~446k Zeilen Rust (inkl. Tests). Linux + macOS,
+  kein Windows.
+  - **Stack:** ratatui 0.30 + crossterm 0.29, tokio, reqwest (rustls), axum
+  (Server/WS), portable-pty, notify, jemalloc (glibc). Kein tree-sitter.
+  - **Größe/Start:** README nennt **~32 MB Binary, ~10 ms bis zum ersten Frame
+  bei warmem Daemon, 90–160 ms Kaltstart** (`BENCHMARKS.md`, `benchmarks/`). Der
+  in der Aufgabe zitierte Claim „15 MB, 2 ms" ist in
+  README/CHANGELOG/BENCHMARKS **nicht** zu finden → nicht belegbar (vermutlich
+  ältere Marketing-Formulierung; Spekulation).
+  - **Architektur:** Cargo-Workspace mit `synaps-core` (Session/Journal/Config),
+  `synaps-engine` (Provider-Transports, Runtime, Daemon, Tools, MCP, Skills,
+  Extensions) und `synaps-tui` (ratatui); Root-Crate = Binary +
+  `synaps_cli`-Lib. **Daemon-Modell:** ein Hintergrund-Daemon hält `EngineHost`
+  + `SessionActor` pro Session; TUI/`synaps attach`/headless Clients verbinden
+  über Unix-Socket; `synaps rpc` = line-JSON-RPC über stdio
+  (`docs/rpc-protocol.md`). Engine hat `Runtime::new_headless()` (Feature
+  `testing`).
+  - **Tool-Registry:** `trait Tool { fn name(); fn description(); fn schema();
+  async fn execute(params: Value, ctx) }` in
+  `crates/agent-engine/src/tools/mod.rs`, Registrierung via
+  `ToolRegistry::register(Arc<dyn Tool>)`; Built-ins: bash/powershell, shell_*
+  (PTY), read, write, edit, ls, find, grep, subagent, memory, forum u. a.;
+  `disabled_tools` in Config.
+  - **Edit-Strategie:** **str_replace** – `edit`-Tool mit
+  `old_string`/`new_string`, exakt einmaliger Match erforderlich
+  (`tools/edit.rs`).
+  - **Permission/Sandbox:** kein Sandbox (README sagt explizit „not a sandbox");
+  Feature `command-exec` kompiliert bash heraus; Budget-Caps pro Turn
+  (`turn_budget.*`); Confirm-Prompts nur für Extensions (`before_tool_call` kann
+  blocken/bestätigen) und `tools.activation_confirm`-Policy
+  (`docs/confirm-prompts.md`). MCP-Kinder starten mit bereinigtem Environment.
+  - **Protokolle:** **ACP: nein** (keine Fundstelle). **MCP-Client** (stdio,
+  `~/.synaps-cli/mcp.json`, `docs/mcp.md`), kein MCP-Server. Modelle: Anthropic
+  nativ, OpenAI Responses/Chat, Gemini, Copilot, xAI, Kimi, Azure/Bedrock/Vertex
+  (text-only), beliebige OpenAI-kompatible Endpoints, Ollama
+  (`localhost:11434/v1` Default).
+  - **Features:** Subagents („crew", parallele Agents, `/watch`-Thread-View);
+  **Extensions = separate Prozesse, JSON-RPC 2.0 über stdio, beliebige
+  Sprache**, Manifest `.synaps-plugin/plugin.json` mit Permissions, 7 Hooks
+  (`before_tool_call`, `after_tool_call`, `on_session_start/end`,
+  `on_message_complete`, `on_compaction`, `on_crash`);
+  Skills/Plugins-Marketplace (`engine/src/skills`); Sessions = JSON-Snapshot +
+  Delta-Journal (`core/session_journal.rs`), `--continue`, daemon-resident;
+  projektbezogenes Memory + Sidecar „axel-memory-service"; `/compact`;
+  `/auto`-Driver, `synaps watcher` (Fleet-Supervision). Git: nur über bash, kein
+  dediziertes Tool.
+  - **Embedding GTK4-Host:** gut – TUI ist ein Thin-Client; Engine über
+  Unix-Socket/RPC oder als Crate `synaps-engine` nutzbar.
+  - **Reife:** ~6.500 `#[test]`-Annotationen, CI (ci.yml/release.yml),
+  umfangreiche `docs/` (36 Wiki-Seiten lt. README); 12 offene Issues/PRs; sehr
+  junges Projekt mit Einzelmaintainer und extrem hoher Änderungsrate.
+
+  ## 2. VT Code (`vtcode`)
+
+  - **Repo:** https://github.com/vinhnx/vtcode — Autor Vinh Nguyen;
+  `oiwn/vtcode` ist ein Fork. **Lizenz:** `MIT OR Apache-2.0` (Cargo.toml;
+  GitHub zeigt Apache-2.0). **Alter:** erstellt 2025-08-29. **Letzter Commit:**
+  2026-10-26. **Stars:** 890, Forks 96. **Commits:** ~9.341 gesamt, 988 in 30
+  Tagen. **Contributors:** 33. Version 0.180.6, 30 Releases. ~896k Zeilen Rust.
+  Entwicklung laut README KI-gestützt (Codex).
+  - **Stack:** ratatui =0.30.2 (gepatchtes crossterm), tokio 1.52, rmcp 3.4,
+  **agent-client-protocol =2.0.0**, tree-sitter 0.27 (bash, c, cpp, go, java,
+  js, python, rust, ts), ast-grep, similar (Diff), rusqlite (optional), reqwest;
+  Edition 2024, rust-version 1.98.1.
+  - **Größe/Start:** nicht ermittelbar.
+  - **Architektur:** großer Workspace (25 Crates): `vtcode-core`, `vtcode-ui`,
+  `vtcode-llm`, `vtcode-mcp`, `vtcode-acp`, `vtcode-a2a`, `vtcode-safety`,
+  `vtcode-memory`, `vtcode-skills`, `vtcode-config`, `vtcode-indexer`,
+  `vtcode-eval`, `vtcode-agent-plugins`, `vtcode-desktop(-protocol)` (GPUI-Kit
+  macOS-Client gegen `vtcode desktop-server`) u. a. Core/UI sind getrennte
+  Crates.
+  - **Tool-Registry:** `#[async_trait] trait Tool { async fn execute(args:
+  Value) -> Result<Value>; async fn execute_dual(...) }` (`tools/traits.rs`;
+  „dual channel": LLM-Summary vs. UI-Output), Registry in
+  `tools/mod.rs`/`optimized_registry.rs`.
+  - **Edit-Strategie:** **`apply_patch` im Codex-Format** (`*** Begin Patch /
+  *** Update File / @@ -old +new / *** End Patch`, `tools/apply_patch.rs`, inkl.
+  base64-Payload) mit eigenem Parser/Matcher/„semantic"-Fuzzy-Matching
+  (`tools/editing/patch/`), plus `write_file` und **AST-basierte Refactors via
+  ast-grep**. Diff-Preview mit `similar`.
+  - **Permission/Sandbox:** mehrschichtiges Modell
+  (`docs/security/SECURITY_MODEL.md`): Command-Allowlist mit
+  Per-Flag-Validatoren (`execpolicy`), Pfad-Policy, Session-Allow-Prompts,
+  optionale **Sandbox-Integration** (`vtcode-core/src/sandboxing`,
+  `vtcode-safety`; Doku verweist auf Anthropic-Sandbox-Runtime mit
+  Netzwerk-Allowlist).
+  - **Protokolle:** **ACP: ja, als Agent** (stdio-Adapter für Zed,
+  `docs/guides/zed-acp.md`; Lib-Doc nennt den HTTP-Client-Stack „legacy").
+  **MCP-Client** (rmcp, stdio/HTTP) + **WebMCP** (`apps/webmcp`); A2A-Crate
+  vorhanden. Modelle: OpenAI, Anthropic, Gemini, xAI, DeepSeek, OpenRouter,
+  Z.AI, Moonshot, MiniMax, HF, **Ollama, LM Studio**.
+  - **Features:** Subagents mit eigenem Thread/Tool-Restriktion,
+  Agent-Definitionen aus `.vtcode/agents/*.md` (kompatibel mit
+  `.claude`/`.codex`); **Plugins = Agent-Plugins-Format** (`plugin.json` +
+  `skills/*/SKILL.md` + `mcp.json`, Prozess-/Datei-basiert, kein WASM);
+  **Hooks** = Shell-Commands in `vtcode.toml` (`pre_tool_use`, `post_tool_use`,
+  `user_prompt_submit`, `session_start`); Sessions in
+  `.vtcode/sessions/<id>/events.jsonl` + `manifest.json` (`vtcode-memory`),
+  `vtcode --resume/--continue`, `exec resume`; Memory-Crate; Slash-Commands;
+  Skills; Kompaktierung (`docs/development/compaction.md`); Scheduled Tasks;
+  Git-Integration nicht als eigenes Tool belegt (nicht ermittelbar).
+  - **Embedding:** `vtcode-core` als Crate ohne TUI nutzbar (ratatui dort nur
+  feature-gated); zusätzlich `desktop-server`-Protokoll + ACP-stdio als
+  Prozessgrenze – gut geeignet für einen GTK-Host.
+  - **Reife:** ~14.100 Test-Annotationen, Fuzz-Verzeichnis, CI (Linux/Windows,
+  macOS-Desktop mit nextest, Benchmarks), sehr umfangreiche Doku; nur 2 offene
+  Issues/PRs. Sehr hohe Churn-Rate.
+
+  ## 3. Forge (`forgecode`)
+
+  - **Repo:** https://github.com/antinomyhq/forgecode → leitet auf
+  **`tailcallhq/forgecode`** um (Org Tailcall/Antinomy); Website
+  https://forgecode.dev. **Lizenz:** Apache-2.0. **Alter:** erstellt 2024-12-08
+  (ältestes Projekt). **Letzter Commit:** 2026-10-26. **Stars:** 7.633, Forks
+  1.455. **Commits:** ~3.173 gesamt, 104 in 30 Tagen. **Contributors:** 78.
+  Release v2.14.0 (2026-10-01). ~134k Zeilen Rust.
+  - **Stack:** **keine TUI-Lib** – `rustyline` 19 (Prompt),
+  `termimad`/`syntect`/`colored` für Ausgabe; tokio, reqwest (rustls,
+  hickory-dns), rmcp 1.0, diesel + SQLite, aws-sdk-bedrockruntime, tonic (gRPC),
+  handlebars, dissimilar/similar, posthog (Telemetrie), insta (Snapshot-Tests).
+  Edition 2024, rust-version 1.94. Nix-Flake.
+  - **Größe/Start:** nicht ermittelbar.
+  - **Architektur:** Workspace mit 24 Crates: `forge_domain` (Typen, Tools,
+  Policies, Hooks, Compact), `forge_app`, `forge_services`, `forge_infra`,
+  `forge_repo` (SQLite via diesel, Agent-Definitionen), `forge_api` (öffentliche
+  Fassade, re-exportiert Domain), `forge_main` (CLI). Klare Layer-Trennung.
+  - **Tool-Registry:** Tools sind **typisierte Structs** mit
+  `#[derive(JsonSchema, ToolDescription)]` (Proc-Macro `forge_tool_macros`) in
+  `forge_domain/src/tools/catalog.rs`; Schema wird aus Rust-Typen generiert.
+  - **Edit-Strategie:** **str_replace-Variante mit Operationen**: `FSPatch` mit
+  `old_string`/`new_string` und `PatchOperation { Prepend, Append, Replace,
+  ReplaceAll, Swap }`.
+  - **Permission/Sandbox:** Policy-Engine (`forge_domain/src/policies`) mit
+  `Permission { Allow, Deny, Confirm }` pro Operation (Regeln konfigurierbar);
+  kein OS-Sandbox; `--sandbox <name>` = isolierter **git worktree + Branch**.
+  Pre-Edit-Snapshots (`forge_snaps`).
+  - **Protokolle:** **ACP: nein** (keine Fundstelle). **MCP-Client** (stdio +
+  HTTP, Format wie Claude `.mcp.json`; `forge mcp list/import/remove/reload`).
+  Modelle: OpenAI, Anthropic, Vertex AI (+Anthropic), Bedrock, OpenRouter,
+  generisch `openai_compatible` und `openai_responses_compatible` (Ollama
+  darüber möglich, nicht explizit belegt).
+  - **Features:** Multi-Agent (`forge`, `muse`, `sage` + Custom-Agents als `.md`
+  mit YAML-Frontmatter in `.forge/agents/`), Subagent-Dispatch via `:agent
+  <prompt>`; **Skills** (`SKILL.md`, projekt/global); **Hooks** als
+  Lifecycle-Events im Code (`hook.rs`:
+  Start/End/Request/Response/ToolcallStart/End) – ob user-skriptbar ist nicht
+  ermittelbar; Sessions = **Conversations in SQLite**, `forge conversation
+  resume <id>`, HTML-Export; `:compact`; Git-Integration
+  (Commit-Message-Generierung, PR-Beschreibung); ZSH-Plugin (`:`-Prefix);
+  Semantic Search (Workspace). Kein Plugin-/Extension-Mechanismus jenseits
+  Skills + MCP belegt.
+  - **Embedding:** `forge_api`-Crate ist explizit die Einbettungsfassade (keine
+  TUI-Abhängigkeit) – gut für GTK-Host; Telemetrie (posthog) beachten.
+  - **Reife:** ~2.700 Test-Annotationen, Snapshot-Tests, 7 CI-Workflows (CI,
+  autofix, release-drafter, bounty, stale), Doku v. a. im sehr langen README; 36
+  offene Issues/PRs. Reifstes Projekt der vier (Alter, Contributors, Stars).
+
+  ## 4. orbit-cli
+
+  **Kandidaten:** (a) https://github.com/dwaddle/orbit-cli – Crate heißt genau
+  `orbit-cli`, Rust-Coding-Agent mit MCP/Subagents/TUI; (b)
+  https://github.com/linyisu/orbit – chinesischsprachiger Rust-Coding-Agent (TUI
+  + GPUI-Desktop + Android, SSH/WSL-Workspaces, Workspace `orbit-tui`), aber
+  **kein** `orbit-cli`-Name; (c) `charlzyx/orbit` = GPUI-GUI für den pi-Agent
+  (kein eigener Agent); (d) `Recusive/Orbit-Code` = Codex-CLI-Fork; (e)
+  `SGranquist13/orbit` = Worktree-Orchestrator. **Entscheidung:** (a), weil nur
+  dort Name und Beschreibung („Rust coding agent") exakt passen; (b) wäre der
+  inhaltlich interessantere Zweitkandidat, aber unlizenziert und 1 Star.
+
+  - **Repo:** https://github.com/dwaddle/orbit-cli — Autor „Rene" (dwaddle),
+  Einzelperson. **Lizenz:** MIT. **Alter:** erstellt 2026-10-13 (zwei Wochen).
+  **Letzter Commit:** 2026-10-21. **Stars:** 0, Forks 0. **Commits:** 30 gesamt.
+  **Contributors:** 1. Release v0.2.0. ~11k Zeilen Rust.
+  - **Stack:** ratatui 0.30.2 + crossterm, rustyline 14 (REPL), tokio, reqwest,
+  eventsource-stream, notify, ignore, fuzzy-matcher. Kein tree-sitter (eigener
+  Regex-Symbol-Extractor).
+  - **Größe/Start:** MANUAL behauptet „startet unter 10 ms"; keine Messdaten →
+  nicht belegt.
+  - **Architektur:** **ein einzelnes Binary-Crate**, kein Workspace, keine
+  Library – `src/main.rs` (>1.000 Zeilen) + Module (`tui.rs`, `mcp.rs`,
+  `patch.rs`, `subagent.rs`, `dispatch.rs`, …). Tool-Registry: hartkodiert,
+  Tools als Text-Blöcke (`tool:apply_patch`-Fences) geparst, `dispatch.rs`
+  klassifiziert read-only vs. mutierend für parallele Ausführung.
+  - **Edit-Strategie:** **Aider-Style Search/Replace-Blöcke** (`<<<<<<< SEARCH /
+  ======= / >>>>>>> REPLACE`, `src/patch.rs`) + `write_file`; Compile-Guard
+  nach Edits (`cargo check`, `tsc`, …), In-Memory-Checkpoints für `/undo`.
+  - **Permission/Sandbox:** keine Bestätigungsprompts; nur statische Blocklist
+  gefährlicher Kommandos und Pfad-Validierung (`src/validation.rs`). Kein
+  Sandbox.
+  - **Protokolle:** **ACP: nein.** **MCP-Client** (stdio, Protokoll
+  `2024-11-05`). Modelle: **ausschließlich OpenRouter** (URLs hartkodiert in
+  `main.rs`); kein Ollama, kein direkter Anthropic/OpenAI-Endpoint.
+  - **Features:** Subagents + DAG-Orchestrierung über tokio-Channels,
+  Adversarial-Review-Subagent, TDD-Loop, BM25-Suche, Git-Context-Tool
+  (log/blame/diff), Projektregeln (`.orbitrules`, `AGENTS.md`),
+  Sliding-Window-Kompaktierung, Prompt-Caching. **Keine Extensions/Plugins,
+  keine Hooks, keine Skills, keine Session-Persistenz/Resume** (nicht gefunden).
+  Slash-Commands ja.
+  - **Embedding:** praktisch nicht – keine Library, Agent-Loop und UI im selben
+  Binary verwoben.
+  - **Reife:** 75 Test-Annotationen, CI (fmt/clippy/test), MANUAL.md (EN/NL); 0
+  offene Issues. Prototyp-Stadium.
+
+  ---
+
+  ## Vergleichstabelle
+
+  | | **SynapsCLI** | **VT Code** | **Forge** | **orbit-cli** |
+  |---|---|---|---|---|
+  | Lizenz | Apache-2.0 | MIT OR Apache-2.0 | Apache-2.0 | MIT |
+  | Reife | jung (04/2026), 1 Maintainer, 52★, sehr hohe Churn, viele Tests |
+  08/2025, 33 Contrib., 890★, 14k Tests, sehr hohe Churn | 12/2024, 78 Contrib.,
+  7.6k★, stabilste Release-Kadenz | 2 Wochen alt, 1 Person, 0★, Prototyp |
+  | ACP | nein | **ja (Agent, stdio, Zed)** | nein | nein |
+  | MCP | Client (stdio) | Client (stdio/HTTP) + WebMCP | Client (stdio/HTTP) |
+  Client (stdio) |
+  | Edit-Strategie | str_replace (`old_string`/`new_string`, unique) |
+  Codex-`apply_patch` (+ fuzzy Matcher) + ast-grep AST-Refactors | str_replace +
+  Ops (Prepend/Append/Replace/ReplaceAll/Swap) | Aider Search/Replace-Blöcke |
+  | Extension-Mechanismus | **Prozess, JSON-RPC/stdio, jede Sprache**,
+  Permissions-Manifest, 7 Hooks | Agent-Plugins-Format (Skills + mcp.json),
+  Shell-Hooks in TOML | Skills (`SKILL.md`) + Custom-Agents (.md); keine Plugins
+  | keine |
+  | Subagents | ja (parallel, Thread-View, Watcher) | ja (eigene Threads,
+  Tool-Restriktion, Agent-.md) | ja (Multi-Agent, Custom-Agents) | ja (DAG,
+  Review) |
+  | Sessions | Daemon-resident; JSON-Snapshot + Delta-Journal; `--continue` |
+  `.vtcode/sessions/<id>/events.jsonl` + manifest; `--resume/--continue` |
+  SQLite (diesel); `conversation resume <id>` | keine Persistenz belegt |
+  | Einbettbar als Crate | ja: `synaps-engine`/`synaps-core` +
+  Unix-Socket/RPC-Daemon | ja: `vtcode-core` (TUI feature-gated) +
+  ACP/desktop-server | ja: `forge_api` (Fassade ohne TUI) | nein (Binary only) |
+
+  **Einschätzung für einen GTK4/Rust-Host (Spekulation, gekennzeichnet):** Forge
+  und VT Code bieten die saubersten Core/UI-Grenzen als Crates; VT Code ist
+  zusätzlich der einzige mit ACP, was ein Prozess-Embedding ohne Crate-Kopplung
+  erlaubt. SynapsCLI ist durch Daemon + JSON-RPC ebenfalls hostfreundlich, hängt
+  aber an einem einzelnen Maintainer. orbit-cli ist für Embedding ungeeignet.
+
+  **Quellen:** https://github.com/HaseebKhalid1507/SynapsCLI ·
+  https://github.com/vinhnx/vtcode · https://github.com/tailcallhq/forgecode
+  (Redirect von antinomyhq/forgecode) · https://forgecode.dev ·
+  https://github.com/dwaddle/orbit-cli · https://github.com/linyisu/orbit ·
+  https://github.com/charlzyx/orbit · https://github.com/Recusive/Orbit-Code ·
+  https://github.com/ratatui/awesome-ratatui/pull/517 ·
+  https://docs.rs/crate/vtcode/latest · https://agentclientprotocol.com/ ·
+  https://agent-plugins.org/specification
+
+● Beide Harness-Reports sind da. Ich schreibe jetzt Kapitel 03 (Agent-Harnesses
+  + ACP).
+● Write(03-agent-harnesses-rust.md)
+  ⎿  Wrote 195 lines to 03-agent-harnesses-rust.md
+       1 # 03 — Rust-Agent-Harnesses: cc-code, Martty, SynapsCLI, VT Code
+       2 
+         d
+       4 Quellcode-Lektüre). Alle Zahlen Stichtag 2026-10-26; Binary-Größ
+       5 Startzeiten sind Eigenangaben der Projekte, nicht nachgemessen.
+       7 **Vorab die Einordnung, die der Pasted-Text nicht macht:** Keine
+       8 Projekte ist ein Terminal-Multiplexer oder ein Agent-*Cockpit*. 
+         Es sind
+         die
+         dem solche
+     … +378 lines (ctrl+o to expand)
+
+● Agent "Research SynapsCLI, VT Code, Forge, orbit-cli" finished · 5m 48s
+
+› Message from general-purpose
+  # Rust-Rewrite des cmux-Linux-Ports auf GTK4/libadwaita – Recherche (Stand
+  2026-10-26)
+
+  **Kurzfazit vorab:** Technisch ist ein Rust-Rewrite *realistisch und bereits
+  empirisch belegt*: `limux` (github.com/am-will/limux) ist genau das — ein
+  cmux-inspirierter GTK4/libadwaita/WebKitGTK-6.0-Multiplexer in Rust mit
+  Ghostty-Embedding über eine gepatchte libghostty, 58 kLOC Rust nach ~7 Monaten
+  (erstellt 2026-03-17). Alle Bausteine existieren als gepflegte Crates. Die
+  harten Punkte sind nicht die Bindings, sondern (a) das Ghostty-Embedding
+  (upstream weiterhin nur macOS/iOS; Linux lebt in Forks), (b) WebAuthn (in
+  WebKitGTK nicht implementiert, Polyfill muss mit) und (c) der schiere Umfang:
+  der Port umfasst heute **20,5 kLOC Swift** (gezählt: `find linux -name
+  '*.swift'` ohne `.build*`/`.flatpak*`, nicht-leere Zeilen).
+
+  ---
+
+  ## 1. gtk4-rs / libadwaita-rs
+
+  - **gtk4 0.11.5** (2026-09-20; 0.11.0 am 2026-02-20). Features bis **`v4_24`**
+  (GTK 4.24 erschien 2026-09-11) und `gnome_42…gnome_50`-Metafeatures. Quelle:
+  https://crates.io/api/v1/crates/gtk4 , https://docs.rs/crate/gtk4/latest .
+  0.11.0 brachte `v4_22` (PathPaintable, neue vfuncs):
+  https://newreleases.io/project/github/gtk-rs/gtk4-rs/release/0.11.0 .
+  gtk-rs-core 0.22 verschob Unix-APIs nach `glib-unix`/`gio-unix`
+  (Migrationsstolperstein): https://github.com/prankstr/vibepanel/pull/244
+  - **libadwaita 0.9.2** (2026-07-07), Features `v1_7`, `v1_8`, `v1_9` → deckt
+  libadwaita 1.8 (GNOME 49, 2025-09-13, Phoronix:
+  https://www.phoronix.com/news/libadwaita-1.8-Released) und 1.9 (GNOME 50) ab.
+  https://crates.io/api/v1/crates/libadwaita
+  - **Reife:** gtk-rs wird von GNOME offiziell als App-Sprache gelistet
+  (https://developer.gnome.org/documentation/introduction/languages.html);
+  Fractal, Loupe (Default-Bildbetrachter seit GNOME 45), Shortwave sind
+  Produktionsapps. Release-Kadenz synchron zu GNOME (Blog letzter Post 2024,
+  aber crates.io-Releases laufend: https://gtk-rs.org/blog/).
+  - **Subclassing:** `glib::wrapper!` + `#[glib::object_subclass]` +
+  `ObjectImpl`/`WidgetImpl`; Properties per `#[derive(Properties)]` mit
+  `#[property(get, set)]`, generiert Getter/Setter/`notify_*`/`connect_*_notify`
+  (https://docs.rs/glib/latest/glib/derive.Properties.html). Composite
+  Templates (`#[template]`, Blueprint-Feature `blueprint` im gtk4-Crate). Buch:
+  https://gtk-rs.org/gtk4-rs/stable/latest/book/g_object_subclassing.html
+  - **Schmerzpunkte (belegt, teils älter):** zwei Structs pro Subclass (imp +
+  wrapper), alle Ancestor-Typen manuell listen, viel `Rc<RefCell>`/`OnceCell`
+  für Widget-State (https://news.ycombinator.com/item?id=28939623 ; Maintainer
+  selbst: https://belmoussaoui.es/blog/15-making-rust-attractive-for-writing-gtk
+  -applications/). Compile-Zeiten und langsamere Flatpak-Iteration
+  (https://fromthearchitect.dev/posts/gnome-rust-part-1-getting-started/). Alles
+  `!Send`; Main-Loop-Disziplin über `glib::MainContext::spawn_local`.
+  Vergleichbar mit euren GTK-Reparenting-Fallen heute — der Toolkit-Teil der
+  Schmerzen bleibt sprachunabhängig.
+
+  ## 2. relm4
+
+  - **relm4 0.11.0** (crates.io 2026-04-08, CHANGES.md datiert 2026-05-10), MSRV
+  1.93, `gtk4 ^0.11.2`, optionales `libadwaita ^0.9.1`; 0.10.1 (2025-12-29)
+  brachte `AsyncReducible`, `gnome_49`; GNOME-50-Support in 0.11. Quellen:
+  https://crates.io/api/v1/crates/relm4 ,
+  https://raw.githubusercontent.com/Relm4/Relm4/main/CHANGES.md ,
+  https://docs.rs/crate/relm4/latest (docs.rs-Build von 0.11.0 fehlgeschlagen —
+  kleines Reifezeichen).
+  - **Modell:** Elm-artig: `Component`/`SimpleComponent` (init/update/view,
+  `view!`-Makro mit `#[watch]`), `AsyncComponent`,
+  `FactoryVecDeque`/`AsyncFactory` für Collections, `Worker`, Commands für
+  Hintergrundjobs; `relm4-components` 0.11.0 (OpenButton etc.).
+  Async-Components/Factories seit 0.5. Unreleased: Container-Traits für
+  `adw::WrapBox`, `adw::Toggle`-Factory, bedingte Root-Widgets.
+  - **Eignung für Pane-Trees (Einschätzung):** Factories modellieren *flache,
+  geordnete* Listen (Tabs in `AdwTabView` passen: limux' Sidebar wäre ein
+  Factory-Fall). Rekursive `GtkPaned`-Bäume mit Reparenting beim Split/Close
+  sind in Relm4 unnatürlich — man landet bei dynamisch erzeugten
+  `Controller<T>`s mit manuellem `set_start_child`/`set_end_child`, d.h. genau
+  beim imperativen gtk4-rs-Code, nur mit Nachrichtenkanälen drumherum. Weder
+  limux noch forgetty nutzen relm4 (Cargo.toml geprüft). **Nachteile vs. plain
+  gtk4-rs:** zusätzliche Makro-Schicht, Message-Boilerplate für jede
+  Interaktion, Version-Lag hinter gtk4-rs (0.11 erschien 2 Monate nach gtk4
+  0.11), schwierigeres Reparenting. Empfehlung: plain gtk4-rs + eigenes kleines
+  Modell/Command-Bus (wie heute).
+
+  ## 3. VTE aus Rust: `vte4`
+
+  - **vte4 0.10.0** (2026-03-08), Repo gitlab.gnome.org/World/Rust/vte4-rs
+  (GNOME-„World“-Namespace, gleiche Maintainer wie gtk-rs), Features
+  `v0_66…v0_84`, `gtk_v4_18`, `gtk4 ^0.11`. https://crates.io/api/v1/crates/vte4
+  - **Abdeckung**
+  (https://docs.rs/vte4/latest/vte4/prelude/trait.TerminalExt.html):
+  `set_scrollback_lines`, `search_set_regex(Option<&Regex>, flags)`,
+  `search_find_next/previous`, `feed`, `feed_child`, `set_pty`/`pty_new_sync`,
+  `write_contents_sync`, `text_selected`/`text_range_format` (v0_70/v0_72),
+  **Termprops** `termprop_string/int/bool/…(_by_id)` +
+  `connect_termprop_changed` (v0_78; `termprop_enum/flags` v0_82,
+  `reset_termprop` v0_84), `connect_child_exited`, `connect_bell`,
+  `connect_contents_changed`;
+  `window_title_changed`/`current_directory_uri_changed` als deprecated seit
+  0.78 (Termprops stattdessen). `spawn_async` ist in der Trait-Index-Seite nicht
+  sichtbar — vermutlich manuell auf `Terminal` implementiert (wie in gtk-rs
+  üblich bei Callback-Varargs-APIs); **verifizieren**, sonst `Pty::spawn_async`
+  + `set_pty` (ivyterm macht es so). Referenzapp: ivyterm (gtk4-rs + vte4, 6,7
+  kLOC): https://github.com/Tomiyou/ivyterm
+
+  ## 4. WebKitGTK 6.0 aus Rust: `webkit6`
+
+  - **webkit6 0.6.1** (2026-03-11), Features `v2_42…v2_52`, `gtk4 ^0.11`,
+  gleiche GNOME-World-Maintainer: https://crates.io/api/v1/crates/webkit6
+  - **Belegte Abdeckung** (docs.rs):
+    - `UserScript::new(source, injected_frames, injection_time, allow_list,
+  block_list)` und **`UserScript::for_world(…, world_name, …)`** → isolierte
+  Welten ✔ (https://docs.rs/webkit6/latest/webkit6/struct.UserScript.html)
+    - `UserContentManager::register_script_message_handler(name, world_name:
+  Option<&str>)`, `…_with_reply`, `connect_script_message_received(detail, …)`,
+  `connect_script_message_with_reply_received` (mit `ScriptMessageReply`),
+  `add_script/add_style_sheet/add_filter` ✔
+  (https://docs.rs/webkit6/latest/webkit6/struct.UserContentManager.html)
+    - `WebViewExt::evaluate_javascript(script, world_name: Option<&str>,
+  source_uri, cancellable, cb)` und `call_async_javascript_function(body,
+  arguments: Option<&Variant>, world_name, …)` plus `_future`-Varianten ✔
+  (https://docs.rs/webkit6/latest/webkit6/prelude/trait.WebViewExt.html). Kein
+  `WebKitScriptWorld`-Typ nötig — in 6.0 sind Welten rein namensbasiert (C-API:
+  https://webkitgtk.org/reference/webkit2gtk/stable/method.WebView.evaluate_java
+  script.html)
+    - `WebInspector` (`inspector()`),
+  `WebsiteDataManager`/`WebsiteData`/`WebsiteDataTypes`, `NetworkSession`
+  (`network_session()`), `AutomationSession` +
+  `AutomationBrowsingContextPresentation` (WebDriver),
+  `UserContentFilter(Store)`, `FindController` ✔
+  (https://docs.rs/webkit6/latest/webkit6/)
+    - **WebAuthn:** nichts im Crate — weil es in WebKitGTK selbst fehlt: Bug
+  205350 „[WPE][GTK] Support WebAuthn“ seit 2019 NEW, Catanzaro Dez 2025:
+  niemand arbeitet daran, Portal-Ansatz nötig
+  (https://bugs.webkit.org/show_bug.cgi?id=205350). Euer Polyfill-Ansatz bleibt
+  also auch in Rust der Weg; per `UserScript`+`ScriptMessageHandler` 1:1
+  übertragbar.
+  - **Lücken/Einschätzung:** Crate ist gir-generiert, daher Abdeckung ≈ C-API;
+  Releases zweimal jährlich (0.5.0 2025-08, 0.6.0 2026-03).
+  `javascriptcore6`/`webkit6-sys` existieren (wry-PR nutzt 0.6.0). Praxisbeleg:
+  limux nutzt `webkit6 0.6` inkl. `FindController` und Inspector
+  (rust/limux-host-linux/src/pane.rs). wry/Tauri sind noch auf
+  GTK3/webkit2gtk-4.1; der GTK4/webkit6-Port ist seit 2026-07-14 ein offener PR
+  (https://github.com/tauri-apps/wry/pull/1767) — ihr seid mit webkit6 also
+  *vor* dem Tauri-Ökosystem, nicht dahinter.
+
+  ## 5. Ghostty aus Rust
+
+  - **Upstream-Status:** Ghostty neuestes Tag **v1.3.1** (GitHub-Tags-API,
+  2026-10-26); 1.4.0-Milestone offen, 98 %, fällig 2026-10-31
+  (https://github.com/ghostty-org/ghostty/milestone/12), darunter libghostty-Bug
+  #14245 (`ghostty_surface_free`-Deadlock). 1.3.0-Notes: libghostty als
+  eigenständiges Zig-Modul mit WIP-C-API, eigene Versionierung, noch *kein* Tag
+  (https://ghostty.org/docs/install/release-notes/1-3-0).
+  - **GTK-Embedding upstream: abgelehnt.** Discussion #11722 (2026-03-21):
+  Vorschlag `GHOSTTY_PLATFORM_LINUX` für die embedded-apprt; Maintainer
+  pluiedev: „I don't think this is what we'll go for“, embedded-API durch
+  libghostty-vt superseded, „libghostty-gtk4 … definitely within our
+  consideration“, aber nicht jetzt; Linux-Shim bitte im eigenen Fork pflegen
+  (https://github.com/ghostty-org/ghostty/discussions/11722). Das deckt sich mit
+  eurer Lage: der Shim bleibt Fork-Arbeit, egal ob Swift oder Rust.
+  - **Rust-Bindings:**
+    - **`libghostty-vt` 0.2.2** (2026-09-28, ~146k Downloads/90 Tage), safe
+  Wrapper über `libghostty-vt-sys` (bindgen aus `ghostty/vt.h`, checked-in
+  `bindings.rs`); baut Ghostty-Source an gepinntem Commit **mit Zig 0.17.x auf
+  PATH**, statisch (`link-dynamic`/`pkg-config` optional), alles `!Send`; API
+  explizit instabil. Von Mitchell Hashimoto öffentlich gelobt
+  (https://x.com/mitchellh/status/2037966943282696213).
+  https://docs.rs/libghostty-vt/latest/libghostty_vt/ ,
+  https://github.com/Uzaaft/libghostty-rs
+    - **`ghostty-vt-rs-sys` 0.1.1** (2026-10-19) mit *prebuilt* static libs
+  (kein Zig nötig): https://github.com/nklmilojevic/ghostty-vt-rs
+    - Huterm hat wegen Release-Lücke eine eigene Clean-Room-Bindung gebaut
+  (https://github.com/jimeh/huterm/pull/184) — Hinweis auf
+  Ökosystem-Fragmentierung.
+    - **Wichtig:** libghostty-vt = nur
+  Parser/Terminal-State/Input-Encoding/RenderState, **kein Renderer, kein PTY,
+  kein Widget**. Wer darauf baut, schreibt den Renderer selbst (Forgetty:
+  Pango/FreeType, nachdem wgpu-Text „native Qualität“ verfehlte;
+  https://github.com/vikgmdev/forgetty).
+  - **Euren `libghostty-gtk.so` aus Rust anbinden:** genau das limux-Muster:
+  `limux-ghostty-sys` mit `build.rs`, das
+  `cargo:rustc-link-search=native=…/zig-out/lib`,
+  `rustc-link-lib=dylib=ghostty-internal` und `dylib=epoxy` setzt; Rendering in
+  `gtk::GLArea` (im Code: `split_tree.rs`, `clipboard.rs` referenzieren
+  `gl_area`), Lib via `LD_LIBRARY_PATH`/Bundle. Bindings: bindgen über euren
+  Shim-Header einmalig generieren und einchecken (wie libghostty-vt-sys). limux
+  baut Ghostty aus dem Fork `bvolpato/ghostty` (Fork von
+  **manaflow-ai/ghostty**, eurem Upstream-Fork) mit Zig 0.16. Der Weg ist also
+  fast identisch zu eurem heutigen; Swift→Rust ändert am Shim nichts.
+
+  ## 6. Reine Rust-Terminal-Engines
+
+  - **`alacritty_terminal` 0.26.0** (2026-04-06; 1,33 M Downloads/90 Tage).
+  Nutzer: **Zed** (eigener Fork, `Term` in `Arc<FairMutex>`), **cosmic-term**
+  (iced/libcosmic, cosmic-text-Renderer über wgpu/glyphon mit
+  softbuffer-Fallback), drittes `gpui-terminal`. API nicht stabil (0.x, Zed
+  pinnt Git-Rev). https://crates.io/api/v1/crates/alacritty_terminal ,
+  https://github.com/pop-os/cosmic-term , https://docs.rs/gpui-terminal
+  - **`termwiz` 0.23.3** (letztes Release 2025-03-20, 11+ Monate Stillstand,
+  Issue #7549); **`wezterm-term` nicht auf crates.io** (nur Git).
+  https://lib.rs/crates/termwiz
+  - **Rio:** `sugarloaf 0.5.28`, `teletypewriter 2.0.1` (beide 2026-09-17) — Rio
+  ist winit/wgpu, kein GTK; sugarloaf ist Rios eigener Renderer, nicht
+  GTK-integrierbar ohne Eigenarbeit.
+  - **GTK-Rust-Terminals (Belege):** limux (libghostty-Fork, GLArea),
+  **Forgetty** (libghostty-vt + Pango/FreeType, Daemon-Architektur, 35,8 kLOC,
+  v0.1.0-beta, erstellt 2026-03-30), ivyterm (vte4), Lios (vte4). **Kein**
+  einziges belegtes GTK-Projekt auf alacritty_terminal — galacritty ist
+  archiviert („USE WEZTERM“, https://github.com/myfreeweb/galacritty). Warp
+  (eigener Renderer, kein GTK), Zed (gpui), Blackbox/Ptyxis (VTE, C/Vala) sind
+  keine Referenz für GTK-Rust-Engines.
+  - **Rendering-Einschätzung:** Für Ghostty-Fidelität bleibt nur GLArea +
+  Ghostty-Renderer (euer Shim) oder libghostty-vt + eigener Renderer (Monate
+  Arbeit, Forgetty zeigt die Fallen). alacritty_terminal + Cairo/Snapshot ist
+  der schnellste Eigenweg (Pango-Glyphrendering ist in GTK4 „kostenlos“),
+  verliert aber Kitty-Graphics/Ghostty-Features.
+
+  ## 7. Alternativ-Stacks (kurz)
+
+  | Stack | Version | GTK/Adwaita | Terminal | WebView | GNOME-Citizenship |
+  |---|---|---|---|---|---|
+  | iced | 0.14.0 (2025-12) | nein (wgpu/winit) | cosmic-term beweist
+  alacritty_terminal | nein | nur via eigene Portal-Calls (ashpd); kein
+  libadwaita |
+  | egui | 0.37.0 (2026-10-15) | nein | eigene Widgets | nein | wie iced |
+  | Slint | 1.18.1 (2026-09-21), GPLv3/kommerziell | nein | nein | nein | gering
+  |
+  | gpui | 0.2.2 (2025-10), Zed | nein; Wayland/X11 beide Pflicht-Backends,
+  Wayland-only-Build bricht (https://github.com/zed-industries/zed/issues/65783)
+  | ja (Zed-Terminal) | nein | gering |
+  | Tauri/wry | wry 0.57.1 (2026-10-23) | **GTK3**/webkit2gtk-4.1;
+  GTK4/webkit6-PR offen (#1767) | nein | ja (dieselbe WebKitGTK) | mittel |
+
+  Einschätzung: Keiner liefert Adwaita-Look, GNotification, Portals und
+  Flatpak-Integration out of the box; nur gtk4-rs hält den heutigen Status.
+  Vergleichsquellen:
+  https://www.boringcactus.com/2025/04/13/2025-survey-of-rust-gui-libraries.html
+  ,
+  https://gpui-starter.freeoxide.com/blog/rust-gui-frameworks-comparison-2026/
+
+  ## 8. Flatpak für Rust/GTK
+
+  - Standard: `org.gnome.Platform`/`Sdk` +
+  `org.freedesktop.Sdk.Extension.rust-stable` (Branch = runtime-version),
+  `append-path: /usr/lib/sdk/rust-stable/bin`, `flatpak-cargo-generator.py
+  Cargo.lock -o cargo-sources.json`, `CARGO_NET_OFFLINE=true`, `cargo --offline
+  fetch` → `cargo build --offline`.
+  https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo
+  - **Stolperfallen:** `CARGO_HOME` muss `/run/build/<module>/cargo` sein oder
+  die generierte Config nach `.cargo/config.toml` (sonst „can't checkout from
+  git-url: offline mode“ bei Git-Deps); Sources-JSON bei jedem Release neu
+  generieren (Alternative: `cargo vendor`-Tarball); Meson-Projekte überschreiben
+  CARGO_HOME. **Spezifisch für euch:** Zig-gebaute libghostty muss als eigenes
+  Flatpak-Modul (Zig-SDK oder prebuilt `.so` als Source) rein — identisch zu
+  eurem heutigen `ghostty-shim`-Modul; `--filesystem`/`--talk-name`-Rechte für
+  Unix-Socket und Hooks bleiben gleich.
+
+  ## 9. Aufwandsschätzung
+
+  **Referenz-LOC (selbst gezählt, nicht-leere `.rs`-Zeilen, Shallow-Clones
+  2026-10-26):**
+
+  | Projekt | Rust-LOC | Dateien | Kontext |
+  |---|---|---|---|
+  | **limux** (cmux-Port, GTK4+adw+webkit6+libghostty) | **58 132** | 70 | 508
+  Commits, 559 Stars, 2026-03-17 → heute (7 Monate, inkl. CLI, Socket,
+  Parity-Plan) |
+  | Forgetty (libghostty-vt + eigener Renderer + Daemon) | 35 796 | 68 |
+  v0.1.0-beta, Solo, ~7 Monate |
+  | Fractal (Matrix-Client) | 77 358 | 310 | Rewrite GTK3→GTK4/adw/matrix-sdk:
+  **2,5 Jahre** (https://discourse.gnome.org/t/fractal-5-released/18188) |
+  | Loupe (GNOME Image Viewer) | 12 468 | 49 | |
+  | ivyterm (vte4) | 6 742 | 53 | Hobby |
+  | **cmux Linux-Port heute (Swift)** | **20 539** | — | `linux/Sources` |
+
+  Weitere Rewrite-Belege ohne LOC: GNOME Commander 2.0 (C++→Rust+GTK4, Mai 2026,
+  https://www.phoronix.com/news/GNOME-Commander-2.0). Swift→Rust-GTK-Rewrites
+  mit Zahlen: **keine gefunden**.
+
+  **Einschätzung (nicht belegt):** Rust ist für GTK-Code etwa 1,0–1,3× so lang
+  wie Swift (Subclass-Boilerplate, `Rc<RefCell>`), d.h. Zielgröße ~22–28 kLOC
+  Rust für Funktionsparität. limux zeigt, dass ein Einzelner mit Agenten in ~7
+  Monaten 58 kLOC inkl. cmux-Parity-Arbeit schafft; Forgetty, dass ein eigener
+  Renderer allein ~7 Monate frisst. Mit eurem bestehenden Shim (kein Renderer
+  nötig), eurer Test-Harness (Shell-Suiten, toolkit-agnostisch) und dem
+  geklärten Verhalten als Spezifikation: **3–5 Monate** für Parität, davon die
+  größten Risiken: (1) Reparenting/GLArea-Lebenszyklus neu durchleiden (limux
+  dokumentiert in `split_tree.rs` exakt eure Falle), (2) WebAuthn-Polyfill und
+  Browser-Automation 1:1 portieren (API-Deckung ist da), (3) Zig-0.16/0.17-Drift
+  der Ghostty-Forks. Keine Komponente ist in Swift *blockiert*, die in Rust
+  frei wäre; der Gewinn läge in Ökosystem (crates für PTY, serde,
+  Flatpak-Tooling, Community-Referenzcode wie limux) und Ersatz der
+  adwaita-swift-Pins (GNOME 49/50-Dual-Build) — der Preis ist ein vollständiger
+  Neustart des Dogfood-Zyklus.
+
+  Rohdaten/Klone: /tmp/claude-1000/-home-hias-cmux/1f642121-a26f-4828-8d99-0c554
+  805af55/scratchpad/loc/ (limux, forgetty, ivyterm, fractal, loupe).
+
+● Agent "Research Rust GTK terminal stack feasibility" finished · 6m 16s
+
+● Der Stack-Report liefert einen wichtigen Fund: limux, ein bereits
+  existierender cmux-inspirierter Rust/GTK4/WebKitGTK-Port (58 kLOC, 559 Stars).
+  Das schaue ich mir kurz selbst an, bevor ich mit 04 und 06 weitermache. 
+  · summary
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Write(04-rust-gtk-stack.md)
+  ⎿  Wrote 234 lines to 04-rust-gtk-stack.md
+       1 # 04 — Der Rust/GTK-Stack: Trägt er den Port? (und: limux existi
+       2 
+          mit
+       4 LOC-Zählung in `scratchpad/loc/`). Versionen sind Stichtag.
+       6 **Kurzfazit:** Jeder Baustein des Swift-Ports hat ein gepflegtes
+       7 Gegenstück, und zwar überwiegend von denselben GNOME-World-Maint
+       8 (gtk4, libadwaita, vte4, webkit6). Die harten Punkte sind **nich
+         t die
+         acOS/iOS;
+         (fehlt in
+     … +361 lines (ctrl+o to expand)
+
+● Write(06-kombinationen.md)
+  ⎿  Wrote 221 lines to 06-kombinationen.md
+       1 # 06 — Der Kombinationsraum
+       3 Sieben Architektur-Optionen, jede mit: was wird **geerbt** (nich
+         t selbst
+          Aufwand,
+         Zwei
+       6 orthogonale Add-ons (ACP-Client-Layer, Memory-Dienst) am Ende, w
+       7 mit *jeder* Option kombinierbar sind — und keine davon Rust erfo
+         rdert.
+       9 Lesehilfe: die Optionen unterscheiden sich entlang **drei unabhä
+      10 Achsen**, die der Paste vermischt:
+     … +308 lines (ctrl+o to expand)
+
+● Write(07-empfehlung.md)
+  ⎿  Wrote 96 lines to 07-empfehlung.md
+      1 # 07 — Empfehlung
+      2 
+      3 Stand 2026-10-26. Nach der Konvention dieses Repos: Empfehlung, d
+        ann
+      4 Entscheidung durch hias. Keine Arbeitspakete entstehen hier.
+      6 ## Die Antwort auf die gestellte Frage
+      7 
+      8 > „Angenommen wir würden cmux Linux in Rust nachbauen, dann hätte
+        n wir
+      9 > evtl. die Option auf cmux v2 umzusteigen …"
+     … +119 lines (ctrl+o to expand)
+
+● Bash(cd /home/hias/cmux/crust && sed -i 's#|
+      \[04-rust-gtk-stack.md\](04-rust-gtk-stack.md) |
+      gtk4-rs/libadwaita-rs/relm4, vte4, webkit6, Ghostty-aus-Rust, reine Rus…)
+  ⎿  1
+      1166 insgesamt
+     01-ist-zustand-cmux-adw.md
+     … +7 lines (ctrl+o to expand)
+  ⎿  Updated README.md (+1 -1)
+      19  | [01-ist-zustand-cmux-adw.md](01-ist-zustand-cmux-adw.md) | In
+          ventur des Swift-Ports: LOC, Subsysteme, Erhaltungsliste, die 3
+          6-kLOC-CLI-Frage, messbare Invarianten für jeden Rewrite |
+      20  | [02-cmux-v2-cmux-tui.md](02-cmux-v2-cmux-tui.md) | "cmux v2" 
+          = Upstreams `cmux-tui`: Refresh des COMPARISON-Stamps (2026-08-
+          21 → 2026-10-26), Crate-Layout, was ein Rust-Frontend erben kön
+          nte, offene Blocker |
+      21  | [03-agent-harnesses-rust.md](03-agent-harnesses-rust.md) | St
+          eckbriefe cc-code, Martty, SynapsCLI, VT Code, Forge, orbit-cli
+          ; ACP-Stand; Feature-Matrix |
+      22 -| [04-rust-gtk-stack.md](04-rust-gtk-stack.md) | gtk4-rs/libadw
+         -aita-rs/relm4, vte4, webkit6, Ghostty-aus-Rust, reine Rust-Term
+         -inal-Engines, Flatpak; Abdeckungs-Check gegen die Browser-/WebA
+         -uthn-Features des Ports |                                      
+      22 +| [04-rust-gtk-stack.md](04-rust-gtk-stack.md) | gtk4-rs/libadw
+         +aita-rs/relm4, vte4, webkit6, Ghostty-aus-Rust, reine Rust-Term
+         +inal-Engines, Flatpak; Abdeckungs-Check gegen die Browser-/WebA
+         +uthn-Features des Ports; **limux** (existierender cmux-inspirie
+         +rter Rust/GTK-Port) vermessen |                                
+      23  | [05-memory-tree-ring.md](05-memory-tree-ring.md) | Tree Ring 
+          Memory und der Agent-Memory-Markt; welche Konzepte in eine Hype
+          rcore+verschlüsselt-Umsetzung übertragbar sind |
+      24  | [06-kombinationen.md](06-kombinationen.md) | Der Kombinations
+          raum: 6 Architektur-Optionen mit Was-wird-geerbt / Was-bleibt /
+           Was-stirbt, Aufwand, Risiko |
+      25  | [07-empfehlung.md](07-empfehlung.md) | Empfehlung, Entscheidu
+          ngs-Trigger, erster Schritt |
+
+● crust/ steht: acht Dateien, ~1.170 Zeilen, nicht committed (wie roadmap/
+  untracked, Commit auf dein Wort).
+
+  Das Wichtigste vorab, weil es die Fragestellung umdreht:
+
+  - Die v2-Option hängt nicht an Rust. „cmux v2" ist Upstreams cmux-tui-core
+    (jetzt 171 kLOC Rust, 17 Crates, publish = false). Man spricht es über einen
+    Socket, egal in welcher Sprache. Ich habe Upstream frisch gefetcht: 1.586
+    cmux-tui-Commits seit dem COMPARISON-Stamp, und alle fünf Blocker sind 
+    unverändert (send-mouse vNext, Restoration pending, Protokoll prelaunch,
+    cmux-lite privat, kein ACP). Investiert wird in Remote (neue Crates cmux-wg,
+    cmux-cloud-cli), nicht in Frontends.
+  - Es gibt bereits einen cmux-inspirierten Rust/GTK4/WebKitGTK/Ghostty-Port: 
+    limux (am-will, MIT, 559 ★, 25 Contributors, 58 kLOC, 7 Monate alt,
+    Ghostty-Fork von manaflow-ai/ghostty). Er spricht 35 cmux-v2-Methoden, hat
+    aber eigenen LIMUX_*-Namespace, keine Browser-Automation-Grammatik, kein
+    WebAuthn. Beweis, dass der Stack trägt; kein Drop-in.
+  - Der Rust/GTK-Stack deckt alles ab: webkit6 0.6 hat UserScript-for-world,
+    Script-Message-Handler mit Reply, benannte Welten, Inspector,
+    AutomationSession. Unser Browser-/Passkey-Subsystem wäre reine
+    Transkription. WebAuthn fehlt in WebKitGTK selbst (Bug 205350), der Polyfill
+    zieht mit.
+  - Die Harnesses aus deinem Paste sind Agents, nicht Cockpit-Bausteine. Der „15
+    MB, 2 ms"-Claim zu SynapsCLI ist nicht belegbar (README: 32 MB, 90–160 ms
+    Kaltstart). cc-code hat 6 Stars und pinnt ACP 0.11 (aktuell 3.5). Martty ist
+    ein Node-Prozess mit Rust-Painter. Die eine tragfähige Kombination ist cmux
+    als ACP-Client (ein Kanal für ~50 Agents, Claude Code und Codex via
+    Adapter), in Swift wie Rust ~2–3 kLOC.
+  - Tree Ring: Einzelautor, 21 ★, seit 5 Wochen still, keine Verschlüsselung,
+    kein Sync, kein MCP. Übernehmbar sind das Event-Envelope, Ring-Vokabular,
+    operation_id-Idempotenz, Tombstones und das erklärbare Scoring; alles
+    append-log-tauglich.
+
+  Empfehlung (07): Status quo plus ACP-Client-Pane (Option A+G). Rust-Rewrite
+  1:1 (Option B, 3–5 Monate, Swift-CLI bleibt) nur bei Trigger: adwaita-swift
+  bricht bei GNOME 50/51, Flatpak scheitert an der Swift-Toolchain, oder limux
+  erreicht von sich aus Browser- und Env-Parität. Daemon-Achse (C/D/E)
+  beobachten, nicht bauen. Einziges echtes Pro-Rust-Argument heute:
+  adwaita-swift als Ein-Personen-Binding mit GNOME-Pin und Hosting-Umzug.
+
+  Was ich nicht verifizieren konnte: Startzeiten aller Harnesses, ob vte4
+  spawn_async direkt exponiert, ob die „nativ" gelisteten ACP-Agents wirklich
+  ohne Adapter laufen. Alles so markiert.
+
+  Einstieg: crust/README.md, dann 06-kombinationen.md (Vergleichstabelle) und
+  07-empfehlung.md.
+
+✻ Cooked for 16m 13s · done Montag, 18:01
+
+※ recap: Goal was a deep Rust-rewrite comparison for the cmux Linux port; crust/ now holds eight finished chapters (inventory, cmux v2 refresh, harnesses, Rust stack incl. limux, memory, combinations, recommendation). Next: you read 07 and decide whether to commit. (disable recaps in /config)
+
+❯ super, vielen Dank. ich hab glaub ich ein paar konzepte                       
+  durcheinandergebracht, da ich aktuell auch am überlegen bin welche agentic    
+  harness wir eng mit cmux integrieren könnten. bisher haben wir ja pi, codex,  
+  claude code usw. .. aber aus verschiedenen gründen möchte ich eine aus dem    
+  rust ökosystem (evtl. sogar eine eigene) als first-class harness für die cmux 
+  integration wählen. wir bleiben bei unserem cmux linux port, entwickeln ihn   
+  weiter und künftig auch näher am cmux upstream. das macos cmux und limux      
+  sehen wir als sparing partner. beider projekte können künftig sobald wir live 
+  gehen von unserem code profitieren wenn sie wollen.                           
+
+● Gern, und die Klärung hilft: die Frage ist dann nicht „Rust-Host", sondern
+  „welcher Rust-Harness wird der First-Class-Agent im Swift-Port". Dazu meine
+  Einschätzung aus dem Material in crust/03.
+
+  Erst der Vertrag, dann der Kandidat. „First-class" heißt im cmux-Sinn
+  (macOS-Vorbild: Hooks, Feed-Bridge, Auto-Resume, Vault, TextBox) konkret, dass
+  der Harness fünf Dinge liefert:
+
+  1. Session-Identität und Resume per CLI-Flag, damit AgentResume.swift ihn wie
+     Claude/Codex relaunchen kann.
+  2. Typisierte Ereignisse (Tool-Call, Permission-Request, Turn-Ende) nach
+     außen, idealerweise ACP, sonst Hooks mit JSON.
+  3. Ein lesbares Transkript-Format auf Platte für Vault und den
+     Hypercore-Memory-Dienst.
+  4. Einen Headless-/RPC-Modus für den Dogfood-Harness.
+  5. OpenAI-kompatible Endpoints für lemond plus lokale Modelle.
+
+  Ranking gegen diesen Vertrag:
+
+  - VT Code erfüllt am meisten: ACP-Agent, desktop-server-Protokoll,
+    JSONL-Sessions mit Manifest, Hooks, .claude/-kompatible Agent-Definitionen,
+    Ollama/LM Studio, optionales Sandboxing, 33 Contributors. Preis: 896k Zeilen
+    und rund 1.000 Commits im Monat. Als First-Class-Agent nutzen ja, als Fork
+    besitzen nein.
+  - Forge ist das reifste und am saubersten geschichtete Projekt (134k Zeilen,
+    forge_api-Fassade, SQLite-Sessions, Policy-Engine, 78 Contributors, ruhige
+    Kadenz). Es fehlt ACP, und posthog-Telemetrie müsste raus. Das ist der beste
+    Kandidat für einen eigenen Fork, weil die Codebasis besitzbar ist.
+  - SynapsCLI passt architektonisch am besten zu cmux (Daemon, Sessions
+    überleben den Pane, Unix-Socket-RPC, Attach, Extensions als Prozesse), hat
+    aber Bus-Faktor 1 und kein ACP. Lesenswert als Vorbild für Punkt 4, riskant
+    als Abhängigkeit.
+  - cc-code verspricht .claude/-Kompatibilität, was unsere Skills erhalten
+    würde, hat aber 6 Stars, zwei Leute und eine veraltete ACP-Crate.
+    Beobachten, nicht wählen.
+
+  Zur eigenen Harness: ein minimaler Loop mit Tools, Permissions und Sessions
+  ist in Rust 10 bis 20 kLOC. Die Monate gehen in den Long Tail: Compaction, MCP
+  mit OAuth, Subagents, Skills, Kontext-Budget. Jedes der vier Projekte hat
+  genau dort seine Masse. „Eigen" sollte deshalb „eigener Fork mit cmux-nativer
+  Integrationsschicht" heißen, nicht Greenfield.
+
+  Meine Empfehlung: cmux spricht ACP als Integrationsvertrag (das G-Add-on aus
+  crust/06), damit der Harness austauschbar bleibt und Claude Code und Codex
+  über Adapter denselben Weg nehmen. Als First-Class-Harness Forge forken,
+  ACP-Server ergänzen (VT Code zeigt, wie dünn das ist), Telemetrie entfernen,
+  Session-Format für Vault und Memory festschreiben. VT Code bleibt als zweiter
+  ACP-Agent im Test, damit die Integration nie auf einen Harness hin verbiegt.
+
+  Soll ich das als crust/08-first-class-harness.md mit Vertrags-Checkliste und
+  Fork-Plan ausformulieren?
+
+✻ Sautéed for 50s · done Montag, 18:29
+
+❯ ok, hört sich nach einer guten option an "VT Code"... was hältst du von       
+  "dirge" ?                                                                     
+
+● Web Search(""dirge" rust AI coding agent harness github")
+  ⎿  Did 1 search in 8s
+
+● Web Search("dirge coding agent terminal ACP rust 2026")
+  ⎿  Did 1 search in 9s
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Fetch(https://github.com/dirge-code/dirge/blob/main/docs/features.md)
+  ⎿  Received 356.5KB (200 OK)
+
+● Fetch(https://github.com/dirge-code/dirge)
+  ⎿  Received 493KB (200 OK)
+
+● Fetch(https://yogthos.net/posts/2026-06-08-dirge-code.html)
+  ⎿  Received 26.8KB (200 OK)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● dirge ist ein sehr starker Kandidat, in einigen Punkten passender als VT Code.
+  Ich habe Repo, Cargo.toml, docs/features.md, docs/hooks.md und den Blogpost
+  des Autors gelesen.
+
+  Steckbrief (Stand heute):
+
+  - Autor: Dmitri Sotnikov (yogthos, bekannt aus dem Clojure-Umfeld). Org
+    dirge-code, 376 ★, 28 Contributors, aber yogthos hält 1.814 Commits, der
+    Nächste 66. Erstellt 2026-05-18, v0.26.0 heute, 58 Commits im letzten Monat.
+    Lineage: Fork von zerostack, Features aus maki, Einflüsse pi, Hermes,
+    opencode.
+  - Lizenz: GPL-3.0-only. cmux ist dual-lizenziert (Manaflow). Als separater
+    Prozess über PTY, Hooks oder ACP unproblematisch. Als Crate einbetten oder
+    forken heißt GPL. Für „eigener Fork" ist das die erste Entscheidung.
+  - Form: ein einzelnes Crate mit lib-Target (rlib + cdylib) und Binary. 36 MB
+    Binary, 8 MB RAM idle laut Autor, kein Vergleichs-Benchmark zur Qualität.
+    Edition 2024, MSRV 1.89.
+  - Zielgruppe: explizit günstige und offene Modelle. Tool-Call-Reparatur,
+    Tree-sitter-Syntaxprüfung vor jedem Write, Eskalation an
+    escalation_provider, Circuit-Breaker bei Nicht-Fortschritt, rollenbasiertes
+    Modell-Routing (review, summarization, subagent, critic). Das passt zu
+    lemond und lokalen Modellen besser als jedes andere Projekt aus crust/03.
+
+  Gegen den Fünf-Punkte-Vertrag aus meiner letzten Antwort:
+
+  1. Session-Identität und Resume: --session <id>, -c, -r, /fork, /tree, /clone.
+     SQLite unter .dirge/sessions/state.db, Lineage über origin_id auch nach
+     Compaction. Erfüllt.
+  2. Typisierte Events: Claude-Code-kompatible Hooks mit PreToolUse,
+     PostToolUse, SessionStart, UserPromptSubmit, Stop, SubagentStop, Payload
+     mit session_id, cwd, harness: "dirge". Mit "claude_hooks": true liest es
+     direkt ~/.claude/settings.json. Unsere bestehende cmux-Hook-Pipeline könnte
+     also fast unverändert andocken. Zusätzlich ACP-Server. Lücke: kein
+     Notification-Event, und transcript_path ist null.
+  3. Transkript für Vault und Memory: SQLite statt JSONL, kein Transkriptpfad.
+     Hier müsste ein Export oder ein Lesezugriff auf die DB her. Teilweise
+     erfüllt.
+  4. Headless: dirge -p "…", --goal mit unabhängigem Richter-Modell, dirge mcp
+     als MCP-Server mit delegate und new_session. Erfüllt und für den
+     Dogfood-Harness sogar attraktiv.
+  5. OpenAI-kompatible Endpoints, Ollama, OpenRouter als Default. Erfüllt.
+
+  Gegenüber VT Code: dirge ist um Größenordnungen kleiner und damit besitzbar,
+  hat die Claude-Hook-Kompatibilität, die VT Code nicht hat, und ist auf
+  schwache Modelle optimiert. VT Code hat mehr Contributors, Apache/MIT, ein
+  Desktop-Server-Protokoll und Sandboxing als Crate. dirge hat Sandboxing über
+  bubblewrap und einen microVM-Runner.
+
+  Risiken: Bus-Faktor eins trotz 28 Contributors. GPL. Janet-Plugins brauchen
+  C-Compiler und libclang beim Build, no-plugin-Feature existiert. Fünf Monate
+  alt, Schema bereits v10. Die Memory-Schicht (FTS5, Salienz, Tombstones)
+  überschneidet sich mit deinem Hypercore-Memory-Vorhaben und müsste abgegrenzt
+  werden.
+
+  Mein Urteil: Für „First-Class-Harness, eng integriert, evtl. eigener Fork" ist
+  dirge die bessere Wahl als VT Code, sofern GPL für den Fork akzeptabel ist.
+  Die Hook-Kompatibilität allein spart den größten Teil der Integrationsarbeit.
+  Als Absicherung VT Code weiter als zweiten ACP-Agent im Test halten.
+
+  Soll ich dirge als Steckbrief in crust/03 aufnehmen und ein
+  crust/08-first-class-harness.md mit dem Vertrag und dem Vergleich dirge gegen
+  VT Code schreiben?
+
+  Sources: dirge auf GitHub, docs/features.md, Blogpost des Autors, dirge-agent 
+  auf crates.io, Projektseite
+
+✻ Cogitated for 1m 39s · done Montag, 18:34
+❯ ja bitte                                                                      
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Bash(python3 - <<'EOF'
+      import re…)
+  ⎿  11
+     ## 3. Vergleichsmatrix
+     … +23 lines (ctrl+o to expand)
+  ⎿  Updated 03-agent-harnesses-rust.md (+41 -17)
+      1 -# 03 — Rust-Agent-Harnesses: cc-code, Martty, SynapsCLI, VT Code
+        -, Forge, orbit-cli — und ACP                                    
+      1 +# 03 — Rust-Agent-Harnesses: cc-code, Martty, SynapsCLI, VT Code
+        +, Forge, orbit-cli, dirge — und ACP                             
+      2  
+      3  Recherche 2026-10-26 (GitHub-API, Shallow-Clones, Cargo.toml- un
+         d
+      4  Quellcode-Lektüre). Alle Zahlen Stichtag 2026-10-26; Binary-Größ
+         en und
+     ...
+      108  Als Vergleichs-Kandidat für Edit-Strategien lesbar (eine Datei
+           ), sonst
+      109  irrelevant.
+      110  
+      111 +### dirge — Nachtrag 2026-10-26 (auf Nachfrage von hias)      
+      112 +| | |                                                         
+      113 +|---|---|                                                     
+      114 +| Repo | https://github.com/dirge-code/dirge · crates.io `dirg
+          +e-agent` (Binary `dirge`) · Homebrew, Nix, Prebuilts (Linux gl
+          +ibc+musl, macOS, Windows) |                                   
+      115 +| Autor | **Dmitri Sotnikov (yogthos)**; Org `dirge-code`; 28 
+          +Contributors, aber yogthos 1.814 Commits, Nächster 66 → **Bus-
+          +Faktor 1** |                                                  
+      116 +| Lizenz | **GPL-3.0-only** (cmux ist dual-lizenziert; Prozess
+          +-Kopplung unproblematisch, Crate-Einbettung/Fork → GPL) |     
+      117 +| Alter / Aktivität | erstellt 2026-05-18 · v0.26.0 am 2026-10
+          +-26 · 58 Commits/30 Tage · **376 ★**, 41 Forks, 27 offene Issu
+          +es |                                                          
+      118 +| Lineage | Fork von zerostack (Della Vedova); Skills/Permissi
+          +ons/Memory/Task-Tool aus maki; Einflüsse pi, Hermes, opencode,
+          + vix, MiMo-Code |                                             
+      119 +| Form | **ein Crate**, lib-Target (rlib + cdylib) + Binary; e
+          +dition 2024, MSRV 1.89; ~36 MB Binary, ~8 MB RAM idle (Eigenan
+          +gabe); Default-Features: loop, git-worktree, mcp, mcp-server, 
+          +lsp, acp, plugin (Janet, braucht C + libclang; `no-plugin` exi
+          +stiert), tree-sitter für 15 Sprachen |                        
+      120 +| Zielgruppe | **günstige/offene Modelle**: Tool-Call-Reparatu
+          +r, Tree-sitter-Syntaxprüfung vor `write`/`edit`/`apply_patch`,
+          + Eskalation an `escalation_provider` (max. 3/Session), Circuit
+          +-Breaker (reflect-then-pivot), rollenbasiertes Routing (`revie
+          +w_`/`summarization_`/`subagent_`/`critic_provider`) |         
+      121 +| Edit-Strategie | `edit` (exakter String), **`edit_lines` (ha
+          +sh-gesicherte Zeilenbereiche, braucht `read(line_hashes=true)`
+          +)**, `apply_patch`, `write`, `edit_minified`/`read_minified` (
+          +Tree-sitter-Skelett); Read-before-edit-Gate, atomares Schreibe
+          +n |                                                           
+      122 +| Permission | Policy Decision Point mit 4 Modi, Regeln pro Op
+          +eration (read/edit/execute/network/mcp), Bash per Tree-sitter 
+          +zerlegt, `/why` zeigt den Entscheidungspfad; Sandbox via **bub
+          +blewrap** (`--sandbox`) + `dirge-microvm-runner` (Feature `san
+          +dbox-microvm`) |                                              
+      123 +| **Hooks** | **Claude-Code-kompatibel** (`docs/hooks.md`): `P
+          +reToolUse`, `PostToolUse`, `SessionStart` (source startup/resu
+          +me), `UserPromptSubmit`, `Stop`, `SubagentStop`; Payload `hook
+          +_event_name`, `session_id`, `cwd`, `harness: "dirge"`, **`tran
+          +script_path: null`**; `"claude_hooks": true` liest `~/.claude/
+          +settings.json` und `<project>/.claude/settings.json` direkt. *
+          +*Kein `Notification`-Event** |                                
+      124 +| ACP / MCP | ACP-**Server** (Editor-Integration; `--prompt` b
+          +eim Start fixiert; `session/set_config_option` für Modell); MC
+          +P-Client + **MCP-Server** (`dirge mcp` mit `delegate`, `new_se
+          +ssion`) |                                                     
+      125 +| Modelle | OpenRouter (Default), OpenAI, Anthropic, Gemini, D
+          +eepSeek, GLM, Cerebras, OpenCode, Requesty, Opper, **Ollama, b
+          +eliebige OpenAI-kompatible Endpoints** |                      
+      126 +| Sessions | SQLite `.dirge/sessions/state.db` (Schema v10: se
+          +ssions, checkpoints, memories, issues); `-c`, `-r`, `--session
+          + <id>`, `/fork`, `/tree`, `/clone`; Lineage über `origin_id` n
+          +ach Compaction; inkrementelle Checkpoints |                   
+      127 +| Headless | `dirge -p "…"` (One-Shot), **`--goal` mit unabhän
+          +gigem Richter-Modell**, `dirge mcp`, Shell-Plugin (`:`-Präfix)
+          + |                                                            
+      128 +| Subagents / Skills / Memory | `task`/`task_status`, Profile 
+          +`.dirge/agents/<name>.md`, bis 4 parallel, 8 Background-Shells
+          +; Skills aus `.claude/skills/`, `.opencode/skills/`, `.agents/
+          +skills/`, `.dirge/skills/`; Memory in SQLite (FTS5, Salienz, T
+          +ombstones, hot/cold, `memory.confirm_writes`), **bewusst keine
+          + Embeddings** |                                               
+      129 +| Kompaktierung | Tool-Output-Trimming ohne LLM, dann struktur
+          +ierte Summary; `compaction_fold_threshold`; `context_target` 2
+          +50k Default |                                                 
+      130 +| Einbettbar | als Prozess (PTY/Hooks/ACP/MCP) ideal; als Crat
+          +e technisch ja (rlib), lizenzrechtlich GPL |                  
+      131 +| Reife | 5 Monate, Schema bereits v10, Benchmarks-Verzeichnis
+          + (Python-Harness), kein unabhängiger Qualitäts-Benchmark; der 
+          +Autor nennt offene Probleme ehrlich (Blogpost: Open-Modelle un
+          +d strukturierte Ausgaben, lange Sessions, Auto-Modus "für Muti
+          +ge") |                                                        
+      132 +                                                              
+      133 +Bewertung gegen den First-Class-Vertrag: [08-first-class-harne
+          +ss.md](08-first-class-harness.md).                            
+      134 +                                                              
+      135  ## 3. Vergleichsmatrix
+      136  
+      113 -| | cc-code | Martty | SynapsCLI | VT Code | Forge | orbit-cli
+          - |                                                            
+      114 -|---|---|---|---|---|---|---|                                 
+      115 -| Kategorie | Harness + TUI | **ACP-Client** (Painter) | Harne
+          -ss + Daemon + TUI | Harness + TUI + Desktop-Server | Harness +
+          - REPL | Harness + TUI |                                       
+      116 -| Lizenz | Apache-2.0 | MIT | Apache-2.0 | MIT/Apache-2.0 | Ap
+          -ache-2.0 | MIT |                                              
+      117 -| Stars / Contributors | 6 / 2 | 80 / 7 | 52 / 4 | 890 / 33 | 
+          -**7.633 / 78** | 0 / 1 |                                      
+      118 -| Commits / 30 Tage | 786 | ~? (v0.3.3 am 10-17) | 767 | 988 |
+          - 104 | 30 gesamt |                                            
+     … 29 more lines (ctrl+o to expand)
+
+● Write(08-first-class-harness.md)
+  ⎿  Wrote 120 lines to 08-first-class-harness.md
+       1 # 08 — Ein First-Class-Harness für cmux-adw: Vertrag, Kandidaten
+       2 
+       3 Stand 2026-10-26. Kontext (hias, nach `crust/07`): Der Linux-Por
+       4 Swift und rückt näher an Upstream; macOS-cmux und limux sind Spa
+       5 Partner. Gesucht ist **ein Harness aus dem Rust-Ökosystem, evtl.
+          ein
+         ieses
+       7 Kapitel definiert, was „first-class" in cmux-Begriffen messbar h
+       8 bewertet die Kandidaten dagegen und skizziert den Fork-Pfad.
+      10 ## 1. Was „first-class" in cmux bedeutet — der Vertrag
+     … +200 lines (ctrl+o to expand)
+
+● Bash(python3 - <<'EOF'
+      p='README.md'; s=open(p).read()…)
+  ⎿  1
+      1311 insgesamt
+  ⎿  Updated README.md (+2 -1)
+      18  |---|---|
+      19  | [01-ist-zustand-cmux-adw.md](01-ist-zustand-cmux-adw.md) | In
+          ventur des Swift-Ports: LOC, Subsysteme, Erhaltungsliste, die 3
+          6-kLOC-CLI-Frage, messbare Invarianten für jeden Rewrite |
+      20  | [02-cmux-v2-cmux-tui.md](02-cmux-v2-cmux-tui.md) | "cmux v2" 
+          = Upstreams `cmux-tui`: Refresh des COMPARISON-Stamps (2026-08-
+          21 → 2026-10-26), Crate-Layout, was ein Rust-Frontend erben kön
+          nte, offene Blocker |
+      21 -| [03-agent-harnesses-rust.md](03-agent-harnesses-rust.md) | St
+         -eckbriefe cc-code, Martty, SynapsCLI, VT Code, Forge, orbit-cli
+         -; ACP-Stand; Feature-Matrix |                                  
+      21 +| [03-agent-harnesses-rust.md](03-agent-harnesses-rust.md) | St
+         +eckbriefe cc-code, Martty, SynapsCLI, VT Code, Forge, orbit-cli
+         +, dirge; ACP-Stand; Feature-Matrix |                           
+      22  | [04-rust-gtk-stack.md](04-rust-gtk-stack.md) | gtk4-rs/libadw
+          aita-rs/relm4, vte4, webkit6, Ghostty-aus-Rust, reine Rust-Term
+          inal-Engines, Flatpak; Abdeckungs-Check gegen die Browser-/WebA
+          uthn-Features des Ports; **limux** (existierender cmux-inspirie
+          rter Rust/GTK-Port) vermessen |
+      23  | [05-memory-tree-ring.md](05-memory-tree-ring.md) | Tree Ring 
+          Memory und der Agent-Memory-Markt; welche Konzepte in eine Hype
+          rcore+verschlüsselt-Umsetzung übertragbar sind |
+      24  | [06-kombinationen.md](06-kombinationen.md) | Der Kombinations
+          raum: 6 Architektur-Optionen mit Was-wird-geerbt / Was-bleibt /
+           Was-stirbt, Aufwand, Risiko |
+      25  | [07-empfehlung.md](07-empfehlung.md) | Empfehlung, Entscheidu
+          ngs-Trigger, erster Schritt |
+      26 +| [08-first-class-harness.md](08-first-class-harness.md) | Nach
+         +trag nach hias' Klärung (Port bleibt Swift): der First-Class-Ha
+         +rness-Vertrag (V1–V9), dirge vs. VT Code vs. Forge dagegen, GPL
+         +-Frage, Fork-Plan |                                            
+      27  
+      28  ## Methode
+      29  
+
+● Erledigt, nicht committed:
+
+  - crust/03 hat jetzt einen dirge-Steckbrief (Autor, GPL-3.0-only, Bus-Faktor,
+    Hook-Schema mit Event-Liste, Sessions, Headless, Sandbox, Memory) und eine
+    dirge-Spalte in der Vergleichsmatrix.
+  - crust/08-first-class-harness.md ist neu. Inhalt: der Vertrag V1 bis V9
+    (Session-Resume, typisierte Events, Transkript auf Platte, Headless, lokale
+    Endpoints, externe Permission-Entscheidung, CMUX_*-Env-Durchreichung,
+    .claude/-Layout, Besitzbarkeit), die Bewertung von dirge, VT Code, Forge,
+    SynapsCLI und cc-code dagegen, die GPL-Frage als erste Entscheidung, ein
+    dreiphasiger Fork-Plan und Wechsel-Trigger.
+  - README-Index aktualisiert.
+
+  Kernaussage von 08: dirge erfüllt sechs von neun Punkten vollständig und ist
+  das einzige Projekt, dessen Hook-Schema dasselbe ist, das cmux heute für
+  Claude Code spricht. Die zwei Lücken, fehlendes Notification-Event und
+  transcript_path: null, sind klein. Phase 0 des Plans braucht keinen Fork:
+  dirge in die Resume-Tabelle und cmux hooks setup aufnehmen, Env-Durchreichung
+  und Doppel-Feuern mit claude_hooks: true verifizieren, eine Smoke-Suite gegen
+  den Fake-Endpoint.
+
+  Zwei Dinge habe ich nicht verifiziert und so markiert: ob dirge CMUX_*-Env in
+  Subagent-Shells erhält, und ob Stop ohne Notification für die
+  Attention-Pipeline reicht. Beides ist in Phase 0 messbar.
+
+✻ Baked for 2m 2s · done Montag, 18:41
+
+※ recap: Wir haben in crust/ den Tiefenvergleich für Rust-Rewrite, cmux v2 und Agent-Harnesses fertig geschrieben, zuletzt Kapitel 08 mit dirge als First-Class-Harness-Kandidat. Nächster Schritt: du entscheidest über GPL-Fork und Phase 0, dann Commit. (disable recaps in /config)
+  ⎿  Read 08-first-class-harness.md (121 lines)
+  ⎿  Referenced file 03-agent-harnesses-rust.md
+  ⎿  Read README.md (36 lines)
+  ⎿  Read 07-empfehlung.md (97 lines)
+  ⎿  Referenced file 06-kombinationen.md
+
+● Compacted while idle, before the prompt cache expired · turn off with 
+  "idleCompaction": false in settings.json

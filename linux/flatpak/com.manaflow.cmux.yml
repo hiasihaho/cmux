@@ -100,8 +100,13 @@ modules:
       # portal. Without it, Ghostty panes are SANDBOX shells; and our own
       # flatpak-spawn wrapper cannot substitute for it — see the Ghostty
       # note in features/15.
+      # -Dcpu=x86_64_v2: zig defaults to the BUILD host's CPU (a Zen 5 with
+      # AVX-512) and the shim then dies with SIGILL on any older machine —
+      # seen 2026-11-02 on an Ivy Bridge Xeon (no AVX2) in the clouditem lab,
+      # and EPYC Rome/Milan at Hetzner have no AVX-512 either. v2 (SSE4.2,
+      # POPCNT) runs everywhere we deploy; raise to v3 once no v2 host remains.
       - ./zig-x86_64-linux-0.15.2/zig build lib-gtk -Dapp-runtime=gtk
-        -Dflatpak=true -Dversion-string=1.3.0-dev
+        -Dflatpak=true -Dversion-string=1.3.0-dev -Dcpu=x86_64_v2
       - install -Dm755 zig-out/lib/libghostty-gtk.so /app/lib/libghostty-gtk.so
       - cp -a zig-out/include/. /app/include/
       - cp -a zig-out/share/ghostty /app/share/ghostty
