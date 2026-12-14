@@ -6013,3 +6013,69 @@ launchers (and dev/suites) working. Paired follow-on (cmux desk): the flatpak
 config split-brain so the setting isn't inert under flatpak (host daily
 unaffected). This turn is launcher/script only — no Swift change, no daily
 restart to build it.
+
+## 2026-12-14 — Fedora 45: flag enums import as option sets, the app stops compiling
+
+The host moved to Fedora 45 (glib2 2.90.1, gtk4 4.24.2, libadwaita 1.10.0,
+vte291-gtk4 0.84.1, webkitgtk6.0 2.54.3, swift-lang 6.3.2). Two separate
+breakages came with it; this commit fixes the source one.
+
+**1. `cmux-adw` no longer compiled.** The GLib 2.90 and VTE 0.84 headers on
+this host tag their flag enums with `__attribute__((flag_enum))`
+(`G_GNUC_FLAG_ENUM` in gmacros.h, `_VTE_GNUC_FLAG_ENUM` in vteenums.h) —
+`GConnectFlags`, `GSpawnFlags`, `VtePtyFlags`, … Swift's Clang importer turns
+a `flag_enum` into an OptionSet-style struct instead of a plain C enum. In
+`Sources/CmuxAdw` that meant:
+
+- `GConnectFlags(0)` → "missing argument label 'rawValue:' in call"
+- `G_SPAWN_DEFAULT`, `VTE_PTY_DEFAULT` → "cannot find … in scope" (the
+  zero-valued constants are gone from scope)
+
+Fix: mechanical, 49 call sites in 16 files, no behaviour change —
+43× `GConnectFlags(0)` → `GConnectFlags(rawValue: 0)`, 3× `G_SPAWN_DEFAULT` →
+`GSpawnFlags(rawValue: 0)`, 3× `VTE_PTY_DEFAULT` → `VtePtyFlags(rawValue: 0)`.
+
+**2. The old `cmux` CLI binary died at startup** with "symbol lookup error …
+`$s10Foundation18NotificationCenterCMn`". Swift has no stable ABI on Linux; the
+swift-lang 6.2 → 6.3.2 update (2026-12-02) dropped symbols the Swift-6.2-built
+CLI imported. Rebuilt in place with `CMUX_GHOSTTY=1 swift build --product cmux`
+— the CLI product does not compile the CmuxAdw sources, so it built before this
+fix. The Swift-6.2-built `cmux-adw` of 2026-09-11 has no undefined symbols
+against the 6.3.2 runtime and keeps running; it is still the daily.
+
+**Verified** on a side build, never in the shared `.build`: detached worktree
+`~/cmux-f45` at f9e950e3af9 plus this diff, built with
+`CMUX_GHOSTTY=1 CMUX_GHOSTTY_OUT=$HOME/cmux/ghostty/zig-out swift build
+--disable-automatic-resolution` (links the existing shim read-only,
+`Package.resolved` unchanged). 14 suites via `CMUX_TEST_BUILD_DIR` —
+browser-navigation, browser-popup, browser-find, browser-urlbar,
+browser-profile, browser-ephemeral, browser-scheme, pane-search, pane-zoom,
+session-persistence, vte-scrollback, settings, ui-commands, tmux-compat:
+**194 passed, 0 failed, 1 skipped**. The same 14 against the old Swift-6.2
+binary: identical, suite by suite. The one skip (ui-commands, tab drag "did not
+register") is the same on both.
+
+**Not verified.** The rest of the gate: `webauthn-*` deliberately (this host
+has a real vault), webdriver-smoke, teams-siblings-smoke, agent-resume-smoke,
+swap-shim-smoke, workspace-groups-smoke, dock-smoke, ghostty-eager-spawn-latch.
+And the older headers: a plain C-enum import has `init(rawValue:)` too, so the
+new spelling should still compile on Fedora 43 / GNOME 49 and under
+`CMUX_GNOME=50`, but neither was built.
+
+**Traps**
+
+- Until this commit a `swift build` in the shared checkout failed, which
+  incidentally protected the daily's on-disk binary. Now it succeeds and
+  replaces it. Nothing was promoted: the daily still runs the 2026-09-11
+  binary, and a host-local copy of it sits in
+  `linux/.build/pre-rebuild-2026-12-14/`.
+- A distro upgrade that bumps swift-lang can break any Swift binary built
+  before it, and nothing says so until launch. After an upgrade, run
+  `cmux --version`; rebuild the CLI first, it is the cheap one.
+- Host-local, not in the repo: `~/.local/bin/cmux-f45` and
+  `com.manaflow.cmux.f45.desktop` run the worktree build as its own slot (app
+  id `com.manaflow.cmux.f45`, socket `$XDG_RUNTIME_DIR/cmux-f45.sock`). Its
+  session lives in its OWN directory (`~/.local/state/cmux/f45/`), because
+  `browser-profiles.json`, `profiles/` and the WebAuthn vault all resolve from
+  dirname(session) — the dev and dev2 slots, whose session files share
+  `~/.local/state/cmux/`, share those three.
