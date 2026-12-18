@@ -105,6 +105,38 @@ warn_if_foreign_tmp_instance
 
 # A private display per suite so several can run without colliding; derived
 # from the fixture port, which is already unique per suite.
+# Ghostty resources (shell integration, themes, terminfo) for the app
+# under test. The app self-locates <ancestor of its executable>/ghostty/
+# zig-out/share/ghostty — which finds nothing for a build in a worktree
+# whose ghostty submodule is not checked out, and then every cwd-capture
+# and prompt-mark assertion fails. Until 2026-12-18 an inherited
+# GHOSTTY_RESOURCES_DIR from the caller's terminal masked that (another
+# Ghostty's resources!); start_instance now scrubs it, so resolve on
+# purpose: CMUX_TEST_GHOSTTY_RESOURCES_DIR if set; nothing if the app can
+# self-locate; else the main checkout's share dir, announced.
+GHOSTTY_RES_ENV=()
+resolve_ghostty_resources() {
+    local dir common main
+    if [ -n "${CMUX_TEST_GHOSTTY_RESOURCES_DIR:-}" ]; then
+        GHOSTTY_RES_ENV=(GHOSTTY_RESOURCES_DIR="$CMUX_TEST_GHOSTTY_RESOURCES_DIR")
+        return
+    fi
+    dir=$(dirname "$(readlink -f "$APP" 2>/dev/null || echo "$APP")")
+    for _ in 1 2 3 4 5 6; do
+        [ -d "$dir/ghostty/zig-out/share/ghostty" ] && return
+        dir=$(dirname "$dir")
+    done
+    common=$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 0
+    main=$(dirname "$common")
+    if [ -d "$main/ghostty/zig-out/share/ghostty" ]; then
+        GHOSTTY_RES_ENV=(GHOSTTY_RESOURCES_DIR="$main/ghostty/zig-out/share/ghostty")
+        echo "  NOTE  $APP cannot self-locate Ghostty resources; using $main/ghostty/zig-out/share/ghostty (CMUX_TEST_GHOSTTY_RESOURCES_DIR overrides)" >&2
+    else
+        echo "  WARN  no Ghostty resources for $APP — shell integration is off, cwd/prompt assertions will fail (set CMUX_TEST_GHOSTTY_RESOURCES_DIR)" >&2
+    fi
+}
+resolve_ghostty_resources
+
 XDISPLAY=":$(( 90 + (PAGE_PORT % 50) ))"
 USE_XVFB="${CMUX_TEST_XVFB:-1}"
 
@@ -198,12 +230,12 @@ start_instance() {
         scrub+=(-u "$name")
     done < <(compgen -e | grep -E '^(GHOSTTY_|LIMUX_)' || true)
     if [ "$USE_XVFB" = "1" ]; then
-        env -u WAYLAND_DISPLAY "${scrub[@]}" DISPLAY="$XDISPLAY" GDK_BACKEND=x11 \
+        env -u WAYLAND_DISPLAY "${scrub[@]}" "${GHOSTTY_RES_ENV[@]}" DISPLAY="$XDISPLAY" GDK_BACKEND=x11 \
             CMUX_APP_ID=$APP_ID CMUX_SOCKET_PATH=$SOCK CMUX_SESSION_PATH=$SESSION \
             XDG_CONFIG_HOME="$confighome" \
             "${extra[@]}" nohup "$APP" >"$LOG" 2>&1 &
     else
-        env "${scrub[@]}" CMUX_APP_ID=$APP_ID CMUX_SOCKET_PATH=$SOCK CMUX_SESSION_PATH=$SESSION \
+        env "${scrub[@]}" "${GHOSTTY_RES_ENV[@]}" CMUX_APP_ID=$APP_ID CMUX_SOCKET_PATH=$SOCK CMUX_SESSION_PATH=$SESSION \
             XDG_CONFIG_HOME="$confighome" \
             "${extra[@]}" nohup "$APP" >"$LOG" 2>&1 &
     fi
