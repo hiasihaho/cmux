@@ -5,6 +5,12 @@ project could send elsewhere — manaflow (§1–4) and third-party harnesses
 and providers (§5: pi, opencode, hermes, regio-ai). Nothing has been sent;
 a dedicated session will do that.
 
+**2026-12-18 (later): Nix spike** on branch `nix-spike` — the port builds
+and runs as a pinned Nix set beside the daily (`linux/scripts/nix-set.sh`),
+generations replace swap+promote for that slot; two blockers before any
+daily use (restore-path crash, env leakage into panes). See
+[NIX-SPIKE.md](NIX-SPIKE.md).
+
 **2026-12-18: Fedora 45 reached the Ghostty shim.** The daily crashed
 four times (SIGABRT in `renderer/image.zig` while Claude Code drew PNG
 thumbnails) and stayed down. Cause: a Kitty-graphics race upstream fixed

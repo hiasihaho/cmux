@@ -6183,3 +6183,22 @@ safety — and `f45-shim-kitty-race` was merged into `linux-port`.)
 - The two standalone Ghostty suites both use `PAGE_PORT=0`, i.e. display
   `:90`. They are never run together by run-all, but two desks running
   them at once would collide.
+
+## 2026-12-18 — Nix spike: cmux-adw as a pinned Nix set
+
+Full write-up: [NIX-SPIKE.md](NIX-SPIKE.md) (branch `nix-spike`). In short:
+`linux/nix/flake.nix` builds the shim, cmux-adw and the CLI as one set
+from nixos-unstable (Swift 6.4.2, GTK 4.24.1) with zero source changes;
+`linux/scripts/nix-set.sh` runs it as its own slot with profile
+generations (build / rollback / switch verified, a running slot keeps
+its store path). Real desktop: Vulkan on RADV and GL on radeonsi from the
+Nix Mesa, Kitty churn clean. Gate: 216/2/7 — `browser-profile-smoke`
+fails 3/3 on the set (Ghostty `GLInitFailed` after a browser+terminal
+restore, then a SIGSEGV via `ghosttyGrabFocus` on closing that
+workspace). Wrapper env leaks into pane shells (host `eglinfo` ran on the
+Nix Mesa; Nix Mesa paths crashed a host Xvfb). Recommendation: keep the
+flake, do not move the daily yet. Nine build traps recorded there.
+
+Found on the way, not Nix: the suites inherit `GHOSTTY_RESOURCES_DIR` from
+a standalone-Ghostty shell, which false-redded `session-persistence-smoke`
+2/2 on the Fedora build (28/28 unset). GAPS row added.

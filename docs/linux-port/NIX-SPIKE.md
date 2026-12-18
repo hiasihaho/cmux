@@ -111,4 +111,82 @@ in `~/.local/state/cmux/nix/`), `status`, `env`, `prune`.
    4.24.1 imports like Fedora's 4.24.2. And Swift 6.4.2 (newer than
    Fedora's 6.3.2) compiled the tree without a single error.
 
-RESULTS_PLACEHOLDER
+## Results against the criteria
+
+Measured 2026-12-18 on the Fedora 45 host (AMD Strix Halo), nixos-unstable
+`23bf3288d87f` (Swift 6.4.2, zig 0.15.2, GTK 4.24.1, libadwaita 1.10.0,
+GLib 2.90.1, VTE 0.84.1, WebKitGTK 2.54.3, Mesa 26.3.2 — next to Fedora's
+Swift 6.3.2, GTK 4.24.2, same GLib/VTE/WebKit).
+
+**Build.** Cold: ~6 min (the shim twice — lib-gtk plus the resources
+install — dominates); after a cmux-only change ~2 min (cmux-adw relinks,
+the shim is reused). The set is 55 MB, the shim 122 MB, the runtime
+closure 2.5 GiB (Mesa's LLVM 550 MB, Mesa, WebKit, the shim) — after
+trap 8; 10.2 GiB before.
+
+**1. Real desktop — works, smoothness for hias to judge.** On GNOME
+Wayland GTK picks `GskVulkanRenderer` on `AMD Radeon 8060S (RADV)` from
+the Nix Mesa; `eglinfo` in a slot pane reports `radeonsi, strix_halo` —
+hardware, same as Fedora's Mesa. The Kitty churn ran 45 s / 20 823
+iterations on the real GPU without a panic.
+
+**2. The gate — one real blocker.** run-all against the set: 216 passed,
+2 failed, 7 skipped in 9 min. Against today's Fedora build, same session:
+all green once the harness trap below was removed.
+- `browser-profile-smoke` fails 3 of 3 on the set, never on Fedora: after
+  the restart that restores browser AND terminal panes, eight Ghostty
+  surfaces fail `GLInitFailed`, and closing that workspace then SIGSEGVs
+  in `gtk_widget_unparent` ← `gtk_paned_dispose` ← `gtk_window_root_set_
+  focus` ← `SurfaceRegistry.ghosttyGrabFocus` (`TerminalStackWidget.sync`).
+  Ruled out: a missing GBM backend path (set for the app only — same 8
+  failures), GTK's Vulkan renderer (`GSK_RENDERER=ngl` — same). Not
+  ruled out: Xvfb-only (the restore flow was not replayed on the real
+  desktop). Two bugs in one: why GL init fails there under the Nix Mesa,
+  and that cmux-adw crashes on a workspace whose Ghostty surfaces failed —
+  the second would hit the Fedora build too if a surface ever failed.
+- Everything else matched or beat Fedora: webdriver 9/9 (incl. the live
+  github.com leg), session-persistence 28/28, ghostty-kitty-graphics-race
+  3/3, ghostty-eager-spawn-latch 2/2.
+- **Harness trap found on the way (not Nix):** the suites inherit
+  `GHOSTTY_RESOURCES_DIR` from the shell that runs them. Run from a
+  standalone Ghostty terminal it points at THAT Ghostty's resources
+  (`~/.local/share/ghostty`, July), the app's self-locate is skipped, and
+  `session-persistence-smoke` fails "both split panes replay after a late
+  first open" 2 of 2 on the Fedora build — 28/28 with the variable unset.
+  `lib.sh` should scrub `GHOSTTY_*` like `~/.local/bin/cmux-f45` already
+  does. (The daily is not affected: start.sh sets the variable itself.)
+
+**3. Generations — yes.** `nix-set.sh build` twice gave generations 1
+and 2; `list`, `rollback`, `switch 2` and `status` behave; a slot running
+generation 2 kept its store path (`/proc/<pid>/exe` unchanged) through a
+rollback and back — the property `swap-shim.sh`'s rename dance exists to
+provide, here by construction.
+
+## Recommendation
+
+**Do not move the daily to the Nix set yet; keep the flake.** It already
+proves the main point — the port builds and runs on a toolchain the
+distro does not control (a newer Swift and GTK than Fedora's, zero source
+changes) — and the generation model is simpler than swap-shim + promote.
+Two things block daily use, both fixable:
+
+1. The restore-path crash (gate, 3/3). Fix the cmux side regardless (do
+   not grab focus into a surface that failed to initialize), then find
+   why GL init fails there under the Nix Mesa.
+2. Environment leakage into panes (trap 6): the wrapper should record what
+   it injected and cmux-adw should hand pane shells the host values — the
+   AppImage pattern. Until then host GL programs started from a pane run
+   on the Nix Mesa, and Mesa paths in that env have already crashed one
+   host program (Xvfb, while probing GBM).
+
+Cheap and useful meanwhile: run the gate against the Nix set before a
+distro upgrade — a second, independent toolchain catches "the new Fedora
+broke the build" before the host does. Not worth doing: Flatpak via Nix,
+or a NixOS host.
+
+## Not done
+
+Release vs Debug (the set is Debug for parity), GNOME 49/50 flavours as
+second nixpkgs inputs, CI, a desktop starter for the slot (`nix-set.sh
+start` is enough for the spike), and replaying the restore crash on the
+real desktop.

@@ -66,7 +66,7 @@ case "$cmd" in
 build)
     ref="${1:-$DEFAULT_REF}"
     say "== building $ref#cmux into a new generation of $PROFILE"
-    nix build "$ref#cmux" --profile "$PROFILE" -L
+    nix build "$ref#cmux" --profile "$PROFILE" --no-link -L
     say "== generation $(current_gen): $(readlink -f "$PROFILE")"
     say "   build stamp: $(tr -d '\n' < "$PROFILE/share/cmux/build-info.json")"
     if alive; then
