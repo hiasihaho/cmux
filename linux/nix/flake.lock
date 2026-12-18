@@ -1,0 +1,45 @@
+{
+  "nodes": {
+    "ghostty-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797604148,
+        "narHash": "sha256-DbOY+3T3Y3ejdosYz/NQ1l7yhzeoXfjcCkdQMV9gKwA=",
+        "owner": "hiasihaho",
+        "repo": "ghostty",
+        "rev": "a8270cfea6647e815579d22f1477cd416734773c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hiasihaho",
+        "repo": "ghostty",
+        "rev": "a8270cfea6647e815579d22f1477cd416734773c",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "ghostty-src": "ghostty-src",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
