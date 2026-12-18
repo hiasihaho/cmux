@@ -2,6 +2,9 @@
 # Launcher for the cmux Linux port (see docs/linux-port/INSIDE-CMUX.md).
 #
 #   start.sh [daily]            start the daily instance (default socket/session)
+#   start.sh launch             desktop starter: start the daily, or bring its
+#                               window forward if it already runs (no 2nd process)
+#   start.sh use nix|fedora     choose which build the daily line runs (persistent)
 #   start.sh dev [--vte]        start the isolated dev instance
 #   start.sh dev2 [--vte]       second isolated slot (when dev hosts a session)
 #   start.sh stop-dev[2]        stop ONLY that dev instance (never the daily)
@@ -13,12 +16,21 @@
 # backward compatibility (explicit CMUX_TERM=ghostty).
 # Shim build: cd ghostty && zig build lib-gtk -Dapp-runtime=gtk \
 #   -Dversion-string=1.3.0-dev
+#
+# Flavor — WHICH build a slot runs (2026-12-18, NIX-SPIKE.md):
+#   fedora  linux/.build/debug (swift build against the host's libraries)
+#   nix     the current generation of the Nix set profile
+#           (linux/scripts/nix-set.sh build; rollback/switch there)
+# The daily line's flavor is persistent (`start.sh use nix|fedora`, file
+# $LOG_DIR/daily-flavor) so this script, promote.sh and the desktop starter
+# agree. Dev slots stay fedora — they exist to try a fresh swift build.
+# --nix / --fedora override either for one call.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-BIN="$ROOT/linux/.build/debug/cmux-adw"
-CLI="$ROOT/linux/.build/debug/cmux"
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/cmux"
+FLAVOR_FILE="$LOG_DIR/daily-flavor"
+NIX_PROFILE="$LOG_DIR/nix/profile"
 mkdir -p "$LOG_DIR"
 
 cmd="${1:-daily}"
@@ -26,13 +38,36 @@ shift || true
 ghostty=false
 vte=false
 fresh=false
+flavor=""
 for arg in "$@"; do
     [ "$arg" = "--ghostty" ] && ghostty=true
     [ "$arg" = "--vte" ] && vte=true
     [ "$arg" = "--fresh" ] && fresh=true
+    [ "$arg" = "--nix" ] && flavor=nix
+    [ "$arg" = "--fedora" ] && flavor=fedora
 done
+if [ -z "$flavor" ]; then
+    case "$cmd" in
+        daily | launch | status) flavor=$(cat "$FLAVOR_FILE" 2>/dev/null || echo fedora) ;;
+        *) flavor=fedora ;;
+    esac
+fi
+case "$flavor" in
+    nix)
+        # bin/ holds wrappers (env + exec); ldd and shim-guard need the ELF.
+        BIN="$NIX_PROFILE/bin/cmux-adw"
+        CLI="$NIX_PROFILE/bin/cmux"
+        ELF="$NIX_PROFILE/libexec/cmux/cmux-adw"
+        ;;
+    *)
+        flavor=fedora
+        BIN="$ROOT/linux/.build/debug/cmux-adw"
+        CLI="$ROOT/linux/.build/debug/cmux"
+        ELF="$BIN"
+        ;;
+esac
 
-linked_ghostty() { ldd "$BIN" 2>/dev/null | grep -q libghostty-gtk; }
+linked_ghostty() { ldd "$ELF" 2>/dev/null | grep -q libghostty-gtk; }
 
 term_label() {
     if $vte; then echo vte
@@ -44,7 +79,11 @@ term_label() {
 
 require_binary() {
     if [ ! -x "$BIN" ]; then
-        echo "error: $BIN not built — run: cd $ROOT/linux && swift build" >&2
+        if [ "$flavor" = nix ]; then
+            echo "error: no Nix set yet — run: $ROOT/linux/scripts/nix-set.sh build" >&2
+        else
+            echo "error: $BIN not built — run: cd $ROOT/linux && swift build" >&2
+        fi
         exit 1
     fi
     # Backend match: refuse to start a shim-less binary when Ghostty is
@@ -53,14 +92,33 @@ require_binary() {
     local want=auto
     $ghostty && want=ghostty
     $vte && want=vte
-    "$ROOT/linux/scripts/shim-guard.sh" "$BIN" "$want" || exit 1
+    "$ROOT/linux/scripts/shim-guard.sh" "$ELF" "$want" || exit 1
+}
+
+# Generation of the Nix profile the daily line would run ("-" for fedora).
+nix_generation() {
+    readlink "$NIX_PROFILE" 2>/dev/null | sed -n 's/.*profile-\([0-9]*\)-link$/\1/p'
+}
+
+# The daily's socket, mirroring the app's own default
+# (ControlSocketServer.defaultSocketPath) — same rule as promote.sh. NOT the
+# CLI's implicit resolution: a Debug CLI reports bundle id
+# com.cmuxterm.app.debug, tries /tmp/cmux-debug.sock plus marker files the
+# Linux app never writes, and so never found a running daily from outside
+# cmux (desktop starter, plain terminal) — `start.sh daily` then started a
+# second one (2026-12-18).
+daily_socket() {
+    if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+        echo "$XDG_RUNTIME_DIR/cmux.sock"
+    else
+        echo "/tmp/cmux-$(id -u).sock"
+    fi
 }
 
 ping_daily() {
-    # Default socket resolution lives in the CLI; strip pane identity so
-    # this works from inside a cmux terminal too.
-    env -u CMUX_WORKSPACE_ID -u CMUX_SURFACE_ID -u CMUX_SOCKET_PATH \
-        "$CLI" ping 2>/dev/null | grep -q PONG
+    # Strip pane identity so this works from inside a cmux terminal too.
+    env -u CMUX_WORKSPACE_ID -u CMUX_SURFACE_ID \
+        CMUX_SOCKET_PATH="$(daily_socket)" "$CLI" ping 2>/dev/null | grep -q PONG
 }
 
 ping_dev() { # $1 = slot (dev|dev2)
@@ -75,6 +133,8 @@ ghostty_env() {
         return
     fi
     $ghostty && echo "CMUX_TERM=ghostty"
+    # A Nix set's wrapper sets its OWN resources (same build as its shim).
+    [ "$flavor" = nix ] && return
     if linked_ghostty; then
         local res="$ROOT/ghostty/zig-out/share/ghostty"
         [ -d "$res" ] && echo "GHOSTTY_RESOURCES_DIR=$res"
@@ -105,8 +165,42 @@ daily)
         "${term_env[@]}" \
         setsid nohup "$BIN" >>"$log" 2>&1 &
     disown
-    echo "daily instance started (pid $!, terminals: $(term_label))"
+    echo "daily instance started (pid $!, flavor: $flavor$([ "$flavor" = nix ] && echo " generation $(nix_generation)"), terminals: $(term_label))"
     echo "log: $log"
+    ;;
+launch)
+    # The desktop starter. A running daily is raised over its OWN socket
+    # (window.focus → gtk_window_present), never by starting a second
+    # process and never via GApplication Activate:
+    #  - a second process of a binary before 29c89a432 takes the running
+    #    instance's control socket over in its init (second-launch-smoke);
+    #  - every GApplication activation re-runs adwaita-swift's scene setup
+    #    and opens ANOTHER main window (measured on dev2: 3 → 4 windows
+    #    per D-Bus Activate). window.focus does not (4 → 4).
+    if ping_daily; then
+        env -u CMUX_WORKSPACE_ID -u CMUX_SURFACE_ID \
+            CMUX_SOCKET_PATH="$(daily_socket)" "$CLI" --json rpc window.focus '{}' >/dev/null 2>&1 \
+            && echo "daily instance already running — brought its window forward" \
+            || echo "daily instance already running (could not focus it)"
+        exit 0
+    fi
+    exec "$0" daily "$@"
+    ;;
+use)
+    choice="${1:-}"
+    case "$choice" in
+        nix)
+            [ -x "$NIX_PROFILE/bin/cmux-adw" ] || {
+                echo "error: no Nix set yet — run: $ROOT/linux/scripts/nix-set.sh build" >&2
+                exit 1
+            }
+            ;;
+        fedora) ;;
+        *) echo "usage: start.sh use nix|fedora   (now: $(cat "$FLAVOR_FILE" 2>/dev/null || echo fedora))" >&2; exit 2 ;;
+    esac
+    echo "$choice" > "$FLAVOR_FILE"
+    echo "daily line now runs: $choice$([ "$choice" = nix ] && echo " (Nix profile, generation $(nix_generation))")"
+    echo "takes effect at the next start — the running daily is untouched (restart: promote.sh --no-build)"
     ;;
 dev | dev2)
     slot="$cmd"
@@ -170,12 +264,13 @@ status)
         echo "pid $pid  $app_id  terminals=$term"
     done < <(instances)
     $found || echo "no cmux-adw running"
+    echo "daily line flavor: $flavor$([ "$flavor" = nix ] && echo " (generation $(nix_generation))")"
     if ping_daily; then echo "daily socket: responding"; fi
     if ping_dev dev; then echo "dev socket:   responding (/tmp/cmux-dev.sock)"; fi
     if ping_dev dev2; then echo "dev2 socket:  responding (/tmp/cmux-dev2.sock)"; fi
     ;;
 *)
-    echo "usage: start.sh [daily|dev|dev2|stop-dev|stop-dev2|status] [--vte|--ghostty] [--fresh]" >&2
+    echo "usage: start.sh [daily|launch|use nix|fedora|dev|dev2|stop-dev|stop-dev2|status] [--vte|--ghostty] [--nix|--fedora] [--fresh]" >&2
     exit 2
     ;;
 esac

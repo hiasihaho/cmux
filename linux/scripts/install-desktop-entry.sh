@@ -2,10 +2,18 @@
 # Installs a per-user .desktop entry for the Linux port. GNOME requires this
 # for GNotification desktop notifications to be displayed, and it gives the
 # app launcher presence.
+#
+# The main entry goes through `start.sh launch` (2026-12-18): it starts the
+# daily line in whatever flavor `start.sh use nix|fedora` chose, and when
+# the daily already runs it brings its window forward (window.focus over
+# the socket) instead of starting a second process — which used to take
+# the running instance's control socket over (second-launch-smoke) and,
+# through GApplication activation, opens another main window. Pass a
+# binary path as $1 to get the old direct Exec instead.
 set -euo pipefail
 
-BINARY="${1:-$(cd "$(dirname "$0")/.." && pwd)/.build/debug/cmux-adw}"
 START="$(cd "$(dirname "$0")" && pwd)/start.sh"
+EXEC="${1:-$START launch}"
 DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 mkdir -p "$DIR"
 
@@ -14,7 +22,7 @@ cat > "$DIR/com.manaflow.cmux.desktop" <<EOF
 Type=Application
 Name=cmux
 Comment=Terminal for AI coding agents (Linux port)
-Exec=$BINARY
+Exec=$EXEC
 Icon=utilities-terminal
 Terminal=false
 Categories=System;TerminalEmulator;
@@ -42,5 +50,5 @@ StartupNotify=true
 EOF
 
 update-desktop-database "$DIR" 2>/dev/null || true
-echo "Installed $DIR/com.manaflow.cmux.desktop (Exec=$BINARY)"
+echo "Installed $DIR/com.manaflow.cmux.desktop (Exec=$EXEC)"
 echo "Installed $DIR/com.manaflow.cmux.pk.desktop (Exec=env CMUX_WEBAUTHN=1 $START daily)"
