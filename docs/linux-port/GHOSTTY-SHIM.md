@@ -170,9 +170,15 @@ Current shim C API (`include/ghostty_gtk_embed.h`, branch
     // + increment-3 exports: surface_new_with_command, ensure_started,
     //   reload_config (see the increment-3 section below)
 
-Build: `zig build lib-gtk -Dapp-runtime=gtk -Dversion-string=1.3.0-dev`
-→ `zig-out/lib/libghostty-gtk.so` + header; consumed by
-`CMUX_GHOSTTY=1 swift build` in `linux/`.
+Build: `zig build lib-gtk -Dapp-runtime=gtk -Doptimize=ReleaseSafe
+-Dversion-string=1.3.0-dev` → `zig-out/lib/libghostty-gtk.so` + header;
+consumed by `CMUX_GHOSTTY=1 swift build` in `linux/`. The zig must be
+**0.15.x** (Ghostty's `requireZig` wants the exact major.minor of
+`build.zig.zon`'s `minimum_zig_version`): use
+`~/.local/zig/zig-x86_64-linux-0.15.2/zig`, never the distro's — Fedora 45
+ships 0.16.0. `swap-shim.sh --build` picks the pinned zig itself.
+ReleaseSafe is the daily's mode (Debug scrolls sluggishly, ReleaseFast
+SEGVs in `ghostty_embed_init`); without `-Dflatpak=true` for the host.
 
 ## Increment 3 (2026-07-22): respawn, eager spawn, live config reload
 
@@ -206,3 +212,38 @@ Host-side timing lesson: a widget mounted and eager-started in the SAME
 sync pass can miss its GL init, and an unmapped pane then waits for the
 next unrelated model change. surface.respawn schedules settled main-loop
 passes (200/700/1500ms, idempotent) after the rebuild.
+
+## Fork fixes between increments (2026-12-18): Kitty race, host build
+
+Branch `linux-gtk-embed-kitty-race` (worktree `~/cmux-ghostty-f45`, on
+top of `linux-gtk-embed` `c3c5c64a1`; not pushed yet):
+
+- **`7090555ed` — cherry-pick of upstream `caec9e04d`** ("renderer: kitty
+  image update requires draw_mutex", ghostty issue #10680). The daily
+  SIGABRTed four times on 2026-12-18 while Claude Code drew PNG
+  thumbnails: `State.kittyUpdate` rebuilt `kitty_placements` on the
+  renderer thread under the terminal-state mutex only, `State.draw` read
+  it on the GTK thread under `draw_mutex` only, so a draw sliced a
+  freshly shrunk list with stale bounds. The branch point predated the
+  upstream fix by two days (manaflow's `main` has it). The fix holds
+  `draw_mutex` around `kittyUpdate`; lock order is state mutex →
+  draw mutex, and `drawFrame` never takes the state mutex, so it cannot
+  deadlock.
+- **`a8270cfea` — comptime gate for the flatpak prong of
+  `ghostty_embed_surface_pid`.** Without `-Dflatpak=true` the variant is
+  an empty stub, and the ungated `host.state_mutex` read made every host
+  (non-flatpak) shim build fail since `d9da718b5` (2026-09-01). Nobody
+  noticed: the one shim built after that commit, `ghostty/zig-out-dev`,
+  is a flatpak-enabled DEBUG build — wrong for the host daily twice over,
+  so it must not be swapped in.
+
+Regression suite: `linux/tests/ghostty-kitty-graphics-race.sh` (helper
+`tests/helpers/kitty-placement-churn.py`). Its `CMUX_TEST_SHIM_DIR` knob
+loads a side-built shim into an unchanged binary via `LD_LIBRARY_PATH`
+(the binary's shim path is a RUNPATH, which that overrides), so the same
+binary can be run red against the canonical shim and green against the
+new one. Evidence: PROGRESS 2026-12-18.
+
+The proper remedy for this class is increment 4 (GAPS): upstream moved
+GTK rendering off GtkGLArea onto the render thread in September 2026
+(`2f0b65346`), so draw and update no longer run on different threads.

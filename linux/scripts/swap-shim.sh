@@ -8,6 +8,7 @@
 #   swap-shim.sh --test         # also run system-top-smoke before promoting
 #   swap-shim.sh --rollback     # put the previous shim back (and promote)
 #   swap-shim.sh --build        # (re)build into the side prefix first
+#                               # (ReleaseSafe, with the pinned zig 0.15.x)
 #
 # WHY A WRAPPER AND NOT `mv`: a live cmux-adw has libghostty-gtk.so
 # MAPPED. Rebuilding or copying over that path while it is mapped changes
@@ -156,14 +157,47 @@ if $rollback; then
 fi
 
 # ---- optional: build into the side prefix -------------------------------
-# Never into $TO: that is the mapped path. The recipe is the documented
-# one (PROGRESS 2026-09-01) — Debug, because ReleaseFast SIGSEGVs in
-# ghostty_embed_init (2026-08-30).
+# Never into $TO: that is the mapped path. Recipe = CATCHUP "Build cheat
+# sheet": ReleaseSafe is the daily's shim mode (Debug scrolls sluggishly,
+# ReleaseFast SEGVs in ghostty_embed_init — PROGRESS 2026-07-20). Until
+# 2026-12-18 this block built Debug, so a --build shim swapped into the
+# daily would have made it sluggish.
+#
+# The zig is PINNED, not whatever is first on PATH: Ghostty's build
+# requires the exact major.minor of build.zig.zon's minimum_zig_version,
+# and a distro upgrade moves the system zig (Fedora 45 ships 0.16.0,
+# Ghostty needs 0.15.x). Tried in order: $CMUX_ZIG,
+# ~/.local/zig/zig-<arch>-linux-<version>/zig, zig on PATH.
+pinned_zig() {
+    local want cand v
+    want=$(sed -n 's/.*minimum_zig_version *= *"\([^"]*\)".*/\1/p' \
+        "$ROOT/ghostty/build.zig.zon" 2>/dev/null)
+    [ -n "$want" ] || {
+        echo "swap-shim: cannot read minimum_zig_version from $ROOT/ghostty/build.zig.zon" >&2
+        return 1
+    }
+    for cand in "${CMUX_ZIG:-}" \
+        "$HOME/.local/zig/zig-$(uname -m)-linux-$want/zig" \
+        "$(command -v zig 2>/dev/null)"; do
+        [ -n "$cand" ] && [ -x "$cand" ] || continue
+        v=$("$cand" version 2>/dev/null) || continue
+        # Ghostty's requireZig rule: same major.minor, patch >= required.
+        if [ "${v%.*}" = "${want%.*}" ] && [ "${v##*.}" -ge "${want##*.}" ] 2>/dev/null; then
+            echo "$cand"
+            return 0
+        fi
+        echo "swap-shim: skipping $cand (zig $v; Ghostty needs ${want%.*}.x >= $want)" >&2
+    done
+    echo "swap-shim: no zig ${want%.*}.x found — unpack one to" \
+        "~/.local/zig/zig-$(uname -m)-linux-$want/ or set CMUX_ZIG" >&2
+    return 1
+}
 if $build; then
-    need zig
+    zig_bin=$(pinned_zig) || exit 2
     step "building the shim into $FROM (side prefix — never the mapped one)"
-    run env -C "$ROOT/ghostty" zig build lib-gtk -Dapp-runtime=gtk \
-        -Dversion-string=1.3.0-dev --prefix "$FROM" \
+    say "   zig: $zig_bin ($("$zig_bin" version))"
+    run env -C "$ROOT/ghostty" "$zig_bin" build lib-gtk -Dapp-runtime=gtk \
+        -Doptimize=ReleaseSafe -Dversion-string=1.3.0-dev --prefix "$FROM" \
         || die "shim build failed"
 fi
 
