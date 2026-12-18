@@ -172,7 +172,17 @@ luck). browser-profile-smoke on the set: 14/0, GLInitFailed 0. Blocker 2
 (env leakage into panes) is what remains. hias's direction after the
 spike: go fully Nix.
 
-**Do not move the daily to the Nix set yet; keep the flake.** It already
+**Update 2: blocker 2 is fixed too** — the wrapper records what it
+changes (`linux/nix/record-host-env.sh`), and cmux-adw (VTE panes, Dock,
+respawn) plus the Ghostty shim (terminals, xdg-open) hand the user's
+processes the host values; suite `wrapper-env-hygiene-smoke`. A pane of
+the set now runs host `eglinfo`/`vulkaninfo` on Fedora's Mesa again.
+Nothing measured blocks the daily any more; the switch itself (the
+daily's app id/socket/session on the Nix profile, the desktop starter,
+promote = `nix-set.sh build` + restart) is hias's call.
+
+**Original recommendation (both blockers since fixed): do not move the
+daily to the Nix set yet; keep the flake.** It already
 proves the main point — the port builds and runs on a toolchain the
 distro does not control (a newer Swift and GTK than Fedora's, zero source
 changes) — and the generation model is simpler than swap-shim + promote.

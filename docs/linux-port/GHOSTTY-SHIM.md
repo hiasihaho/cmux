@@ -245,6 +245,17 @@ loads a side-built shim into an unchanged binary via `LD_LIBRARY_PATH`
 binary can be run red against the canonical shim and green against the
 new one. Evidence: PROGRESS 2026-12-18.
 
+- **`2bb232f79` — `os/wrapper_env.zig`: undo a launcher wrapper's env for
+  the user's processes** (branch `linux-gtk-embed-wrapper-env`,
+  fast-forwarded into `linux-gtk-embed`). Convention shared with cmux-adw
+  (`PaneEnvironment.swift`): `CMUX_WRAPPER_ENV` lists the names a launcher
+  changed, `CMUX_HOST_ENV_<NAME>` holds each pre-launcher value (absent =
+  was unset). `restoreHost()` runs in gtk `Surface.defaultTermioEnv` (every
+  terminal child) and in `os.open` (xdg-open, now with an explicit
+  env_map), so a Nix set's Mesa/GIO/XDG variables never reach a shell or a
+  link-click browser. No-op without `CMUX_WRAPPER_ENV`, so the Fedora daily
+  can keep the older canonical shim until the next swap. Unit tests 2/2.
+
 The proper remedy for this class is increment 4 (GAPS): upstream moved
 GTK rendering off GtkGLArea onto the render thread in September 2026
 (`2f0b65346`), so draw and update no longer run on different threads.

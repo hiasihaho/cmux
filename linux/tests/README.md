@@ -69,6 +69,7 @@ success.
 
 | Script | What it covers |
 |---|---|
+| [`wrapper-env-hygiene-smoke.sh`](wrapper-env-hygiene-smoke.sh) | Pane shells (VTE and Ghostty) get the HOST environment back from a launcher wrapper (`CMUX_WRAPPER_ENV` + `CMUX_HOST_ENV_<NAME>`), the app keeps the wrapper's; INSTANCE_ENV plays the wrapper, so any build — and the Nix set with its real wrapper nested around it |
 | [`browser-navigation-smoke.sh`](browser-navigation-smoke.sh) | The navigation barrier: goto/back/forward/reload must never let a following eval read the previous document; plus load_state, wait-flag chaining, honest timeouts |
 | [`run.sh`](run.sh) | The front door: gate, `--list`, single suites, `--repeat`/`--until-fail` flake hunting, `--build`. Flags only, no prompts |
 | [`run-all.sh`](run-all.sh) | Runs every suite sequentially and summarizes; separates failures from setup errors; enforces the assertion-count ledger |

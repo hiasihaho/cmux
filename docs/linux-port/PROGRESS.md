@@ -6253,3 +6253,42 @@ the app only (a wrapper), never for the harness.
 **Not done:** the daily still runs the pre-fix binary (`3806d8d8b`);
 promote is hias's checkpoint. Env hygiene for pane shells (the last Nix
 blocker) is unstarted.
+
+## 2026-12-18 — the last Nix blocker: a wrapper's env no longer reaches the panes
+
+RED first (`a5260fb087cc`): new suite `wrapper-env-hygiene-smoke` plays a
+launcher wrapper through INSTANCE_ENV and reads a pane's env, VTE and
+Ghostty legs. Against the Fedora build: 4/6 — both legs saw
+`from-wrapper|from-wrapper|<list>|1`.
+
+GREEN (`4fa19420ce12`), one convention on three sides — `CMUX_WRAPPER_ENV`
+lists the names a launcher changed, `CMUX_HOST_ENV_<NAME>` holds each
+pre-launcher value (absent = was unset):
+- **cmux-adw** `PaneEnvironment.forPanes` for every VTE spawn (pane
+  shells, respawn, Dock), with `VTE_SPAWN_NO_PARENT_ENVV` — VTE MERGES
+  envv into the parent env, so a removal would not stick otherwise.
+- **Ghostty fork** `2bb232f79` `os/wrapper_env.zig`: gtk
+  `Surface.defaultTermioEnv` and `os.open` (xdg-open now gets an explicit
+  env_map — a link click used to start the host browser on the Nix Mesa).
+- **Nix set**: `bin/cmux-adw` first sources `linux/nix/record-host-env.sh`;
+  the names come from the wrapper's own arguments at build time (minus
+  PATH: panes should find the set's `cmux`).
+
+The app process keeps the wrapper's values (WebKit children need them).
+Evidence: the suite 10/10 on the Fedora build with the new shim and 10/10
+against the Nix set (real wrapper nested around the suite's fake one);
+the leak probe in a Nix pane now shows Fedora's Mesa again (host
+`eglinfo`/`vulkaninfo`: LLVM 23.1.5, was 21.1.8) and no Nix GL/GIO
+variable; XDG_DATA_DIRS starts with the host entries. Gates on the
+committed tree: Nix set 218/0/7, Fedora build 217/0/8.
+
+**Trap:** the suite's Ghostty leg goes red against the canonical Fedora
+shim (`ghostty/zig-out`, still `a8270cfea`) — correctly, it has no
+`wrapper_env`. Harmless on Fedora (no wrapper, no `CMUX_WRAPPER_ENV`), so
+the swap can ride the next promote: `swap-shim.sh --from
+~/cmux-ghostty-f45/zig-out-envhyg` (ReleaseSafe, built from `2bb232f79`).
+Until then the suite stays standalone, not in run-all.
+
+**Trap:** the ghostty submodule's git dir is a shallow clone; a flake
+`--override-input ghostty-src git+file:///…/.git/modules/ghostty?rev=…`
+fails ("object not found") without `&shallow=1`.
