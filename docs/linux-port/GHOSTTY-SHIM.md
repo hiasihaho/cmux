@@ -216,7 +216,8 @@ passes (200/700/1500ms, idempotent) after the rebuild.
 ## Fork fixes between increments (2026-12-18): Kitty race, host build
 
 Branch `linux-gtk-embed-kitty-race` (worktree `~/cmux-ghostty-f45`, on
-top of `linux-gtk-embed` `c3c5c64a1`; not pushed yet):
+top of `linux-gtk-embed` `c3c5c64a1`; pushed and fast-forwarded into
+`linux-gtk-embed` on the hiasihaho fork the same day):
 
 - **`7090555ed` — cherry-pick of upstream `caec9e04d`** ("renderer: kitty
   image update requires draw_mutex", ghostty issue #10680). The daily

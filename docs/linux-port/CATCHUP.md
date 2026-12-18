@@ -14,15 +14,13 @@ and `swap-shim.sh --build` used PATH's zig (0.16.0 on Fedora 45; Ghostty
 needs 0.15.x) and Debug. All three fixed; PROGRESS 2026-12-18 has the
 evidence, the new suite `ghostty-kitty-graphics-race` the red/green.
 
-Where things stand: ghostty branch `linux-gtk-embed-kitty-race` (worktree
-`~/cmux-ghostty-f45`, NOT pushed), new ReleaseSafe shim at
-`~/cmux-ghostty-f45/zig-out`, cmux branch `f45-shim-kitty-race`. To go
-live, in order: push the ghostty branch to the fork (hiasihaho) and merge
-it into `linux-gtk-embed`; merge the cmux branch and move the submodule
-pointer; then, from OUTSIDE the daily, `linux/scripts/swap-shim.sh --from
-~/cmux-ghostty-f45/zig-out` (it promotes, and promote rebuilds the daily
-binary with Swift 6.3.2). Never swap `ghostty/zig-out-dev` (flatpak +
-Debug). Until then the daily is the 2026-09-11 binary on the July shim
+Where things stand: both fixes are on the fork's `linux-gtk-embed`
+(`a8270cfea`, pushed to hiasihaho), `linux-port` carries the merged cmux
+branch and points the submodule there. The new ReleaseSafe shim is built
+at `~/cmux-ghostty-f45/zig-out`. To go live, from OUTSIDE the daily:
+`linux/scripts/swap-shim.sh --from ~/cmux-ghostty-f45/zig-out` (it
+promotes, and promote rebuilds the daily binary with Swift 6.3.2). Never
+swap `ghostty/zig-out-dev` (flatpak + Debug). Until then the daily is the 2026-09-11 binary on the July shim
 and will crash again on Kitty images; `CMUX_TERM=vte` avoids it.
 
 **2026-09-10: the passkey day.** hias dogfooded the WebAuthn verbs at

@@ -6163,10 +6163,11 @@ green differ only in the shim:
 
 **Not verified.** Only under Xvfb (Mesa llvmpipe), not on the AMD GPU of
 the real desktop. The flatpak flavour only compiles; it was not run. The
-rest of the gate was not run against the new shim. Nothing pushed: the
-ghostty branch lives in `~/cmux-ghostty-f45` only, so the parent's
-submodule pointer is not moved (push first, then the pointer — CLAUDE.md
-submodule safety). The daily is not swapped or promoted.
+rest of the gate was not run against the new shim. The daily is not
+swapped or promoted. (Same day, after hias' go: the ghostty branch was
+pushed to the fork and fast-forwarded into `linux-gtk-embed` at
+`a8270cfea` BEFORE the parent pointer moved — CLAUDE.md submodule
+safety — and `f45-shim-kitty-race` was merged into `linux-port`.)
 
 **Traps**
 
