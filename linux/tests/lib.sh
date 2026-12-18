@@ -187,13 +187,23 @@ start_instance() {
     # beats earlier).
     local confighome="/tmp/cmux-$APP_ID_SUFFIX-confighome"
     mkdir -p "$confighome"
+    # Never inherit the calling terminal's Ghostty identity. A standalone
+    # Ghostty exports GHOSTTY_RESOURCES_DIR (ITS resources), which makes the
+    # app skip its own self-locate and run another build's shell
+    # integration: session-persistence-smoke failed 2/2 on a good build
+    # that way (2026-12-18, NIX-SPIKE.md). A suite that wants one sets it
+    # again via INSTANCE_ENV — env applies -u before assignments.
+    local scrub=() name
+    while IFS= read -r name; do
+        scrub+=(-u "$name")
+    done < <(compgen -e | grep -E '^(GHOSTTY_|LIMUX_)' || true)
     if [ "$USE_XVFB" = "1" ]; then
-        env -u WAYLAND_DISPLAY DISPLAY="$XDISPLAY" GDK_BACKEND=x11 \
+        env -u WAYLAND_DISPLAY "${scrub[@]}" DISPLAY="$XDISPLAY" GDK_BACKEND=x11 \
             CMUX_APP_ID=$APP_ID CMUX_SOCKET_PATH=$SOCK CMUX_SESSION_PATH=$SESSION \
             XDG_CONFIG_HOME="$confighome" \
             "${extra[@]}" nohup "$APP" >"$LOG" 2>&1 &
     else
-        env CMUX_APP_ID=$APP_ID CMUX_SOCKET_PATH=$SOCK CMUX_SESSION_PATH=$SESSION \
+        env "${scrub[@]}" CMUX_APP_ID=$APP_ID CMUX_SOCKET_PATH=$SOCK CMUX_SESSION_PATH=$SESSION \
             XDG_CONFIG_HOME="$confighome" \
             "${extra[@]}" nohup "$APP" >"$LOG" 2>&1 &
     fi
