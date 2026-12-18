@@ -180,7 +180,8 @@ struct DockPanelWidget: AdwaitaWidget {
 
         let terminal = UnsafeMutableRawPointer(terminalWidget)
             .assumingMemoryBound(to: VteTerminal.self)
-        var environment = ProcessInfo.processInfo.environment
+        // The user's environment, not a launcher wrapper's (PaneEnvironment).
+        var environment = PaneEnvironment.forPanes
         for (key, value) in control.env { environment[key] = value }
         environment["CMUX_DOCK_CONTROL_ID"] = control.id
         environment["CMUX_DOCK_CONTROL_TITLE"] = control.title
@@ -205,7 +206,7 @@ struct DockPanelWidget: AdwaitaWidget {
         }
         vte_terminal_spawn_async(
             terminal, VtePtyFlags(rawValue: 0), cwd, argv, envv,
-            GSpawnFlags(rawValue: 0), nil, nil, nil, -1, nil, nil, nil
+            PaneEnvironment.vteSpawnFlags, nil, nil, nil, -1, nil, nil, nil
         )
         return box
     }
