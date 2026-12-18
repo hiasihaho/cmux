@@ -10,10 +10,10 @@ The port builds and runs as a pinned Nix set beside the daily
 (`linux/nix/`, `linux/scripts/nix-set.sh`); generations replace
 swap+promote for that slot. Both blockers are fixed the same evening: the restore-path crash, and
 the wrapper's env leaking into pane shells (`wrapper-env-hygiene-smoke`;
-Ghostty fork `2bb232f79`). Nix gate 218/0/7, Fedora 217/0/8. **Next is
-hias's call: moving the daily onto the Nix profile** (default app id,
-socket and session; desktop starter; promote = `nix-set.sh build` +
-restart). Pending on Fedora meanwhile: the canonical shim swap to
+Ghostty fork `2bb232f79`). Nix gate 218/0/7, Fedora 217/0/8. **The move of the
+daily onto the Nix profile is prepared and rehearsed** (flavors in
+start.sh/promote.sh, starter on `start.sh launch`; NIX-SPIKE "Update 3"
+has the four commands) — the switch is hias's checkpoint. Pending on Fedora meanwhile: the canonical shim swap to
 `~/cmux-ghostty-f45/zig-out-envhyg` with the next promote. Also new: the
 harness scrubs the caller's `GHOSTTY_*` and resolves Ghostty resources on
 purpose (`CMUX_TEST_GHOSTTY_RESOURCES_DIR`). The daily still runs the

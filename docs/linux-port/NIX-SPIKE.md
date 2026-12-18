@@ -181,6 +181,18 @@ Nothing measured blocks the daily any more; the switch itself (the
 daily's app id/socket/session on the Nix profile, the desktop starter,
 promote = `nix-set.sh build` + restart) is hias's call.
 
+**Update 3: the switch is prepared** (`start.sh use nix`, flavor-aware
+`promote.sh`, desktop starter on `start.sh launch`), rehearsed on a private
+D-Bus with a copy of the real session — 16 workspaces restored from the
+Nix profile. The switch itself:
+
+    linux/scripts/start.sh use nix              # the daily line's flavor
+    linux/scripts/install-desktop-entry.sh      # starter → start.sh launch
+    linux/scripts/promote.sh                    # from OUTSIDE the daily:
+                                                # new generation, save, restart
+    # back: start.sh use fedora && promote.sh --no-build
+    #   or: nix-set.sh rollback && promote.sh --no-build
+
 **Original recommendation (both blockers since fixed): do not move the
 daily to the Nix set yet; keep the flake.** It already
 proves the main point — the port builds and runs on a toolchain the

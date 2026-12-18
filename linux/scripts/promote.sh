@@ -2,6 +2,12 @@
 # Promote the freshly built binary to the DAILY cmux instance.
 #
 #   linux/scripts/promote.sh [--no-build] [--test] [--vte|--ghostty] [--webauthn]
+#                            [--nix|--fedora] [--slot dev|dev2]
+#
+# Flavor (see start.sh): the daily line runs whatever `start.sh use
+# nix|fedora` chose. For nix, "build" is `nix-set.sh build` (a new profile
+# generation) instead of `swift build`; a rollback is
+#   linux/scripts/nix-set.sh rollback && linux/scripts/promote.sh --no-build
 #
 # The daily instance runs the binary from linux/.build/debug, so `swift
 # build` already put the new code on disk — promotion is "restart the
@@ -26,13 +32,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-CLI="$ROOT/linux/.build/debug/cmux"
 START="$ROOT/linux/scripts/start.sh"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/cmux"
+NIX_PROFILE="$STATE_DIR/nix/profile"
 
 build=true
 test=false
 webauthn=false
 slot="daily"
+flavor=""
 passthrough=()
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -40,6 +48,8 @@ while [ $# -gt 0 ]; do
         --test) test=true ;;
         --slot) slot="$2"; shift ;;
         --vte | --ghostty) passthrough+=("$1") ;;
+        --nix) flavor=nix ;;
+        --fedora) flavor=fedora ;;
         --webauthn) webauthn=true ;;
         *) echo "promote.sh: unknown option $1" >&2; exit 2 ;;
     esac
@@ -49,6 +59,30 @@ done
 case "$slot" in daily | dev | dev2) ;; *)
     echo "promote.sh: --slot must be daily, dev or dev2" >&2; exit 2 ;;
 esac
+
+# Same rule as start.sh: the daily line's flavor is persistent, dev slots
+# default to fedora. The choice is passed on to start.sh explicitly.
+if [ -z "$flavor" ]; then
+    if [ "$slot" = daily ]; then
+        flavor=$(cat "$STATE_DIR/daily-flavor" 2>/dev/null || echo fedora)
+    else
+        flavor=fedora
+    fi
+fi
+case "$flavor" in
+    nix)
+        CLI="$NIX_PROFILE/bin/cmux"
+        ELF="$NIX_PROFILE/libexec/cmux/cmux-adw"
+        BUILD_DIR="$NIX_PROFILE"
+        ;;
+    *)
+        flavor=fedora
+        CLI="$ROOT/linux/.build/debug/cmux"
+        ELF="$ROOT/linux/.build/debug/cmux-adw"
+        BUILD_DIR="$ROOT/linux/.build"
+        ;;
+esac
+passthrough+=("--$flavor")
 
 # The daily instance's socket, mirroring the app's own default resolution
 # (ControlSocketServer.defaultSocketPath): XDG runtime dir, uid fallback.
@@ -109,9 +143,15 @@ fi
 
 # ---- build & test -------------------------------------------------------
 if $build; then
-    echo "== building (CMUX_GHOSTTY=1 swift build)"
-    (cd "$ROOT/linux" && CMUX_GHOSTTY=1 swift build 2>&1 | tail -1)
+    if [ "$flavor" = nix ]; then
+        echo "== building a new Nix set generation (nix-set.sh build)"
+        "$ROOT/linux/scripts/nix-set.sh" build 2>&1 | tail -3
+    else
+        echo "== building (CMUX_GHOSTTY=1 swift build)"
+        (cd "$ROOT/linux" && CMUX_GHOSTTY=1 swift build 2>&1 | tail -1)
+    fi
 fi
+[ -x "$CLI" ] || { echo "promote.sh: no $flavor build at $BUILD_DIR" >&2; exit 1; }
 # The build above uses CMUX_GHOSTTY=1, but a stale/foreign binary can
 # still be sitting there with --no-build. Never promote a backend the
 # user did not ask for (2026-08-20: the daily came up VTE-only).
@@ -120,14 +160,14 @@ for arg in "${passthrough[@]+"${passthrough[@]}"}"; do
     [ "$arg" = "--vte" ] && want=vte
     [ "$arg" = "--ghostty" ] && want=ghostty
 done
-"$ROOT/linux/scripts/shim-guard.sh" "$ROOT/linux/.build/debug/cmux-adw" "$want" || {
+"$ROOT/linux/scripts/shim-guard.sh" "$ELF" "$want" || {
     echo "promote.sh: refusing to promote a backend mismatch" >&2
     exit 1
 }
 
 if $test; then
     echo "== running the suite"
-    "$ROOT/linux/tests/run-all.sh" || {
+    CMUX_TEST_BUILD_DIR="$BUILD_DIR" "$ROOT/linux/tests/run-all.sh" || {
         echo "promote.sh: suite failed — not promoting a red build" >&2
         exit 1
     }
@@ -162,7 +202,7 @@ if $webauthn; then
     export CMUX_WEBAUTHN=1
     echo "== CMUX_WEBAUTHN=1 — browser passkeys enabled for this $target_desc"
 fi
-echo "== starting the $target_desc on the new binary"
+echo "== starting the $target_desc on the new binary ($flavor)"
 "$START" "$slot" "${passthrough[@]+"${passthrough[@]}"}"
 
 # ---- stamp the promote manifest (ADR-0011) ------------------------------
@@ -173,9 +213,10 @@ stamp_manifest() {
     local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/cmux"
     mkdir -p "$state_dir"
     python3 - "$sock" "$slot" "$state_dir/promote-$slot.json" \
-        "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)" <<'PY3'
+        "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)" \
+        "$flavor" "$(readlink -f "$NIX_PROFILE" 2>/dev/null || true)" <<'PY3'
 import json, socket, sys, time, datetime
-sock_path, slot, out, sha = sys.argv[1:5]
+sock_path, slot, out, sha, flavor, nix_set = sys.argv[1:7]
 for _ in range(20):                       # the instance may still be booting
     try:
         s = socket.socket(socket.AF_UNIX)
@@ -189,8 +230,11 @@ for _ in range(20):                       # the instance may still be booting
                 break
             data += chunk
         methods = json.loads(data)["result"]["methods"]
-        json.dump({"slot": slot, "date": datetime.date.today().isoformat(),
-                   "git_sha": sha, "methods": methods}, open(out, "w"), indent=1)
+        record = {"slot": slot, "date": datetime.date.today().isoformat(),
+                  "git_sha": sha, "flavor": flavor, "methods": methods}
+        if flavor == "nix":
+            record["nix_set"] = nix_set
+        json.dump(record, open(out, "w"), indent=1)
         print(f"   manifest: {out} ({len(methods)} methods @ {sha[:10]})")
         sys.exit(0)
     except OSError:

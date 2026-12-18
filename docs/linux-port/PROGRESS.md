@@ -6292,3 +6292,58 @@ Until then the suite stays standalone, not in run-all.
 **Trap:** the ghostty submodule's git dir is a shallow clone; a flake
 `--override-input ghostty-src git+file:///…/.git/modules/ghostty?rev=…`
 fails ("object not found") without `&shallow=1`.
+
+## 2026-12-18 — the daily can run from the Nix set (prepared, not switched)
+
+hias's go after the env-hygiene fix: prepare moving the daily onto the Nix
+set. Three commits plus a bug the work surfaced.
+
+**Second launch steals the socket — RED `68c22f3d142b`, GREEN
+`29c89a432fa2`.** `ControlSocketServer.start()` runs in `CmuxApp.init()`,
+before GApplication hands an activation over, and unlinked + rebound the
+path unconditionally. A second launch (the old desktop starter clicked
+while cmux ran) left the running instance serving a socket nobody could
+reach: suite `second-launch-smoke` 3/2 — the first instance alive but
+deaf, the path held by a non-cmux pid (likely a child that inherited the
+listening fd). Fix: probe the path first and never take over a socket
+somebody answers on (and clear `path`, so a later `stop()` cannot unlink
+it); listening socket SOCK_CLOEXEC, accepted fds FD_CLOEXEC (accept4 is
+not visible to Swift's Glibc import). 5/5, Fedora and Nix.
+
+**Flavors (`6566698631be`).** `start.sh use nix|fedora` stores the daily
+line's flavor; `daily`/`status`/`launch` and `promote.sh` follow it (dev
+slots stay fedora; `--nix`/`--fedora` override). Nix: the profile's
+wrappers to run, the libexec ELF for ldd/shim-guard, `nix-set.sh build`
+as promote's build step, flavor + set path in the promote manifest.
+`start.sh launch` is the desktop starter's entry: if the daily runs it
+focuses the window over the daily's own socket (`rpc window.focus`).
+
+**Two measurements that shaped `launch`:**
+- Every GApplication activation opens ANOTHER main window: one D-Bus
+  `org.freedesktop.Application.Activate` took a dev2 instance from 3 to 4
+  windows (adwaita-swift runs the scene setup on every `activate`);
+  `window.focus` kept it at 4. GAPS row.
+- The Debug CLI's implicit socket resolution never finds a running daily
+  from outside cmux (bundle id `com.cmuxterm.app.debug` → dev variant →
+  `/tmp/cmux-debug.sock` + marker files the Linux app never writes). So
+  `start.sh`'s `ping_daily` said "not running" from a plain terminal and
+  `start.sh daily` would start a second daily; it now uses the same
+  explicit `daily_socket()` as promote.sh. GAPS row for the CLI itself.
+
+**Rehearsals, isolated** (temp XDG_STATE/DATA/RUNTIME dirs, a private
+D-Bus via `dbus-run-session`, Xvfb :151 — the real daily, its socket,
+session and flavor file untouched; the real CLI's resolution was checked
+to be unchanged, no marker files exist anywhere):
+- `promote.sh --slot dev2 --nix` (built generation 1 of a temp profile,
+  started dev2 from it), then `--no-build` again: new pid, 2/2 workspaces
+  back, manifest `flavor: nix`.
+- The daily path with a copy of the real session: `use nix` → `launch`
+  starts the daily from the profile → `launch` again only focuses (one
+  process, window count unchanged) → `status` reports nix + generation →
+  all 16 current workspaces restored, `system.build` flavor nix.
+
+Gates on the committed branch: Nix set 218/0/7 (+ second-launch 5/0),
+Fedora build 217/0/8.
+
+**Not done (hias's checkpoint):** the switch itself — `start.sh use nix`,
+`install-desktop-entry.sh`, `promote.sh` from outside the daily.

@@ -30,7 +30,13 @@ contains, and how work lands. This file is the host-survival half.
   forces a `session.save` (final-save semantics), stops the daily, starts
   it on the new binary; session restore brings the layout and scrollback
   back, `claude --continue` resumes the session. `--slot dev2` exercises
-  the same code path against a disposable instance.
+  the same code path against a disposable instance. **Which build** the
+  daily runs is its *flavor* (2026-12-18): `start.sh use nix|fedora`
+  (default fedora = `linux/.build/debug`; nix = the current generation of
+  the Nix set, `linux/scripts/nix-set.sh`). promote.sh follows it — for
+  nix it builds a new generation instead of `swift build`; rollback is
+  `nix-set.sh rollback && promote.sh --no-build`. The desktop starter runs
+  `start.sh launch`, which only focuses an already-running daily.
 - **A WEDGED daily is recoverable with SIGTERM alone** (2026-09-02): the
   app installs no SIGTERM handler and neither does GLib — the only exit
   hook is `SessionExitSave` on GTK `close-request` — so SIGTERM takes the
