@@ -5,6 +5,26 @@ project could send elsewhere — manaflow (§1–4) and third-party harnesses
 and providers (§5: pi, opencode, hermes, regio-ai). Nothing has been sent;
 a dedicated session will do that.
 
+**2026-12-18: Fedora 45 reached the Ghostty shim.** The daily crashed
+four times (SIGABRT in `renderer/image.zig` while Claude Code drew PNG
+thumbnails) and stayed down. Cause: a Kitty-graphics race upstream fixed
+in February (`caec9e04d`) that `linux-gtk-embed` never picked up. On top,
+the host shim had not compiled since 2026-09-01 (ungated flatpak prong),
+and `swap-shim.sh --build` used PATH's zig (0.16.0 on Fedora 45; Ghostty
+needs 0.15.x) and Debug. All three fixed; PROGRESS 2026-12-18 has the
+evidence, the new suite `ghostty-kitty-graphics-race` the red/green.
+
+Where things stand: ghostty branch `linux-gtk-embed-kitty-race` (worktree
+`~/cmux-ghostty-f45`, NOT pushed), new ReleaseSafe shim at
+`~/cmux-ghostty-f45/zig-out`, cmux branch `f45-shim-kitty-race`. To go
+live, in order: push the ghostty branch to the fork (hiasihaho) and merge
+it into `linux-gtk-embed`; merge the cmux branch and move the submodule
+pointer; then, from OUTSIDE the daily, `linux/scripts/swap-shim.sh --from
+~/cmux-ghostty-f45/zig-out` (it promotes, and promote rebuilds the daily
+binary with Swift 6.3.2). Never swap `ghostty/zig-out-dev` (flatpak +
+Debug). Until then the daily is the 2026-09-11 binary on the July shim
+and will crash again on Kitty images; `CMUX_TERM=vte` avoids it.
+
 **2026-09-10: the passkey day.** hias dogfooded the WebAuthn verbs at
 the browser (E2) and the ceremony failed, which turned into five merged
 increments and one destroyed credential. `linux-port` @ `999e189a6f`,
@@ -107,7 +127,10 @@ session-restore surface targeting, replaceItemAt-needs-destination).
   plugin now ships, and every build carries a stamp — ask any machine with
   `cmux --json rpc system.build`.
 
-**Open, in priority order:** (1) activation on THIS machine is still
+**Open, in priority order:** (1) **SUPERSEDED 2026-12-18 — do NOT swap
+`ghostty/zig-out-dev` in:** it is a flatpak-enabled Debug build, and the
+host shim did not even compile after these commits (see the 2026-12-18
+block at the top). Original text: activation on THIS machine is still
 pending by choice — `.build` links the OLD shim via dlsym, so a promote is
 safe but ghostty pid attribution stays dark until the shim is swapped in
 and the daily restarts. Wrapped now, run it when sessions are at rest —

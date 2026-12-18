@@ -6079,3 +6079,106 @@ new spelling should still compile on Fedora 43 / GNOME 49 and under
   `browser-profiles.json`, `profiles/` and the WebAuthn vault all resolve from
   dirname(session) — the dev and dev2 slots, whose session files share
   `~/.local/state/cmux/`, share those three.
+
+## 2026-12-18 — Fedora 45, part 2: the Ghostty shim (Kitty race fixed, host build repaired)
+
+The daily SIGABRTed four times on 2026-12-18 (14:44, 14:47, 14:47, 15:01)
+while Claude Code drew PNG thumbnails through the Kitty graphics protocol.
+The pre-analysis came from the `~/ubuntu-unity-hud` session
+(`IMPORTANT-FIX-REQUEST.md`, untracked in the main checkout): a data race
+on the Kitty placement state in `renderer/image.zig`. It was right.
+
+**1. The race — upstream had fixed it in February.** `State.kittyUpdate`
+rebuilds `kitty_placements` (clear, append, sort, then the two bounds) on
+the renderer thread under `state.mutex` only; `State.draw` slices the list
+with `kitty_bg_end`/`kitty_text_end` on the GTK thread under `draw_mutex`
+only. Upstream ghostty `caec9e04d` (issue #10680, 2026-02-21) takes
+`draw_mutex` around `kittyUpdate`. `linux-gtk-embed` branched off two days
+earlier and never caught up; manaflow's fork `main` has the fix.
+Cherry-picked as `7090555ed`. Read, not assumed: `drawFrame` never takes
+the state mutex, and none of the fork's renderer changes touch locking, so
+the new state → draw lock order cannot deadlock. Not taken: the
+pre-analysis's "build aside, swap under the lock" variant (only saves a GTK
+stall during huge image rebuilds; upstream chose the plain lock) and a
+bounds clamp in `draw` (would hide the next race instead of crashing on it).
+
+**2. The host shim did not build at all.** First build failed:
+`lib_gtk_embed.zig:332: no field named 'state_mutex' in struct
+'termio.Exec.FlatpakHostCommand__struct_…'`. The flatpak prong of
+`ghostty_embed_surface_pid` (`d9da718b5`, 2026-09-01) is ungated; without
+`-Dflatpak=true` the variant is an empty stub and Zig analyses the prong
+anyway. Fixed as `a8270cfea` with Exec.zig's own pattern
+(`if (comptime build_config.flatpak) … else return -1`). Both flavours
+compile now (host build + a `-Dflatpak=true` compile check, 94 s each).
+
+It went unnoticed because the only shim built after `d9da718b5` was
+`ghostty/zig-out-dev` — and that one has the Flatpak host-command strings
+(`strings | grep HostCommandSignal`: 3 hits, the canonical shim 0) and is
+170 MB where both ReleaseSafe flavours are 125 MB — a flatpak-enabled
+**Debug** build (inferred from the size; the 2026-09-01 recipe above has
+no `-Doptimize`). CATCHUP's 2026-09-01 open
+item (1) said to swap exactly that into the daily; it would have made the
+daily sluggish (Debug) on a flatpak-flavoured shim. Superseded.
+
+**3. `swap-shim.sh --build` used the wrong recipe** — `zig` from PATH and
+Debug, while CATCHUP's cheat sheet says ReleaseSafe with the pinned
+0.15.2. On Fedora 45 PATH's zig is 0.16.0, which Ghostty's `requireZig`
+rejects (exact major.minor). Now: `pinned_zig` tries `$CMUX_ZIG`,
+`~/.local/zig/zig-<arch>-linux-<ver>/zig`, then PATH, takes the first
+whose `zig version` passes the same rule (skipping the others with a
+message), and builds `-Doptimize=ReleaseSafe`. Checked four ways: PATH
+zig 0.16 → skipped, pinned chosen; `CMUX_ZIG=/usr/bin/zig` → skipped with
+a reason; no pinned zig → exit 2 with an install hint; unreadable zon →
+exit 2.
+
+**New shim** (`~/cmux-ghostty-f45/zig-out/lib/libghostty-gtk.so`,
+ReleaseSafe, zig 0.15.2, built on Fedora 45): 125 MB like the July one, no
+unresolved deps, no Flatpak strings, export list = the July shim's plus
+`ghostty_embed_surface_pid` (nothing lost).
+
+**Verification — new suite `ghostty-kitty-graphics-race`** (3 assertions;
+helper `tests/helpers/kitty-placement-churn.py` places/deletes/re-places
+tiny images in all three z buckets while scrolling, ~450 iterations/s).
+The `CMUX_TEST_SHIM_DIR` knob loads a side-built shim into an UNCHANGED
+binary through `LD_LIBRARY_PATH` (the shim path is a RUNPATH), so red and
+green differ only in the shim:
+
+- RED, daily binary (2026-09-11, Swift 6.2) + canonical July shim: **3 of
+  3 runs died**, roughly 5, 11 and 18 s into the churn, every time in
+  `renderer.image.State.draw` from `drawFrame` — `index out of bounds:
+  index 15, len 11`, `index 38, len 7`, and once `startGreaterThanEnd`
+  whose panic text never reached the log (the journal stack has it; the
+  suite's "survived" assertion carries the verdict, the log grep is
+  supplementary).
+- GREEN, the SAME daily binary + the new shim (`CMUX_TEST_SHIM_DIR`):
+  45 s (20 121 iterations), then 120 s twice (52 875, 53 360) — all 3/3,
+  no panic. And the Fedora 45 binary of 2026-12-14 (`~/cmux-f45`, Swift
+  6.3.2 — the flavour promote.sh will build) + the new shim: 120 s,
+  53 658 iterations, 3/3. In all: 0 crashes in ~405 s / ~180 000
+  iterations, against 3 crashes in 3 red runs inside 20 s each.
+- `swap-shim-smoke` 24/0 on the edited script; `swap-shim.sh --dry-run
+  --no-promote --from ~/cmux-ghostty-f45/zig-out` (main checkout) passes
+  preflight: same filesystem, dlopen + required symbols OK, gains
+  `ghostty_embed_surface_pid`, loses nothing.
+
+**Not verified.** Only under Xvfb (Mesa llvmpipe), not on the AMD GPU of
+the real desktop. The flatpak flavour only compiles; it was not run. The
+rest of the gate was not run against the new shim. Nothing pushed: the
+ghostty branch lives in `~/cmux-ghostty-f45` only, so the parent's
+submodule pointer is not moved (push first, then the pointer — CLAUDE.md
+submodule safety). The daily is not swapped or promoted.
+
+**Traps**
+
+- `pgrep -f <pattern>` lies in the other direction too: it reported a
+  finished background build as "still building" because it matched the
+  wrapper shell's own command line. Read-only here, but the verdict was
+  wrong — check the build log's exit line instead.
+- `ghostty-eager-spawn-latch.sh` sets `GHOSTTY_RESOURCES_DIR` to
+  `$ROOT/ghostty/zig-out/share/ghostty`, and `$ROOT` is `linux/` there, so
+  the path does not exist — and because the variable is set, the app's
+  own resources-dir self-locate is skipped. Found, not fixed (out of
+  scope); the new suite leaves the variable alone.
+- The two standalone Ghostty suites both use `PAGE_PORT=0`, i.e. display
+  `:90`. They are never run together by run-all, but two desks running
+  them at once would collide.
