@@ -160,10 +160,33 @@ stdenv.mkDerivation (finalAttrs: {
       --set __EGL_VENDOR_LIBRARY_FILENAMES ${mesa}/share/glvnd/egl_vendor.d/50_mesa.json
       --set VK_DRIVER_FILES "$(ls -1 ${mesa}/share/vulkan/icd.d/*.json | paste -sd:)"
     )
-    makeShellWrapper "$out/libexec/cmux/cmux-adw" "$out/bin/cmux-adw" \
-      "''${gappsWrapperArgs[@]}" "''${glArgs[@]}" \
-      --set GHOSTTY_RESOURCES_DIR ${shim}/share/ghostty \
+    appArgs=(
+      "''${gappsWrapperArgs[@]}" "''${glArgs[@]}"
+      --set GHOSTTY_RESOURCES_DIR ${shim}/share/ghostty
       --prefix PATH : "$out/bin"
+    )
+    # Everything above is for the APP. Record the names it touches (derived
+    # from the arguments themselves, so the list cannot go stale) and let
+    # record-host-env.sh — run first, before any change — save their host
+    # values: cmux-adw then hands pane shells, Dock controls and xdg-open
+    # the host environment (PaneEnvironment.swift, ghostty
+    # os/wrapper_env.zig; NIX-SPIKE.md trap 6). PATH stays: panes should
+    # find the set's cmux CLI.
+    wrapped=()
+    for ((i = 0; i < ''${#appArgs[@]}; i++)); do
+      case "''${appArgs[i]}" in
+        --set|--set-default|--prefix|--suffix|--unset|--prefix-each|--suffix-each|--prefix-contents|--suffix-contents)
+          n="''${appArgs[i+1]}"
+          if [ "$n" != PATH ] && [[ " ''${wrapped[*]} " != *" $n "* ]]; then
+            wrapped+=("$n")
+          fi
+          ;;
+      esac
+    done
+    echo "wrapper records host values for: ''${wrapped[*]}"
+    makeShellWrapper "$out/libexec/cmux/cmux-adw" "$out/bin/cmux-adw" \
+      --run "CMUX_WRAPPED_NAMES=\"''${wrapped[*]}\"; source ${./record-host-env.sh}" \
+      "''${appArgs[@]}"
     makeShellWrapper "$out/libexec/cmux/cmux" "$out/bin/cmux"
   '';
 

@@ -115,7 +115,8 @@ final class SurfaceRegistry {
             "CMUX_SURFACE_ID": surfaceId.uuidString,
             "CMUX_SOCKET_PATH": ControlSocketServer.shared.path,
         ]
-        var environment = ProcessInfo.processInfo.environment
+        // The user's environment, not a launcher wrapper's (PaneEnvironment).
+        var environment = PaneEnvironment.forPanes
         environment.merge(cmuxEnv) { _, new in new }
         let argv = cmuxCStringArray(FlatpakEnv.spawnArgv(
             ["/bin/sh", "-c", command], cwd: workingDirectory, extraEnv: cmuxEnv))
@@ -131,7 +132,7 @@ final class SurfaceRegistry {
             workingDirectory,
             argv,
             envv,
-            GSpawnFlags(rawValue: 0),
+            PaneEnvironment.vteSpawnFlags,
             nil, nil, nil,
             -1,
             nil,
@@ -910,7 +911,8 @@ struct TerminalStackWidget: AdwaitaWidget {
             "CMUX_SURFACE_ID": leaf.surfaceId.uuidString,
             "CMUX_SOCKET_PATH": ControlSocketServer.shared.path,
         ]
-        var environment = ProcessInfo.processInfo.environment
+        // The user's environment, not a launcher wrapper's (PaneEnvironment).
+        var environment = PaneEnvironment.forPanes
         environment.merge(cmuxEnv) { _, new in new }
 
         // In-flatpak the sandbox $SHELL is the runtime's sh — resolve
@@ -931,7 +933,7 @@ struct TerminalStackWidget: AdwaitaWidget {
             leaf.workingDirectory,
             argv,
             envv,
-            GSpawnFlags(rawValue: 0),
+            PaneEnvironment.vteSpawnFlags,
             nil, nil, nil,
             -1,
             nil,

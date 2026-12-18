@@ -12,7 +12,7 @@
     # The shim source: the fork's linux-gtk-embed at the commit the parent
     # repo's ghostty submodule points to. Bump the two together.
     ghostty-src = {
-      url = "github:hiasihaho/ghostty/a8270cfea6647e815579d22f1477cd416734773c";
+      url = "github:hiasihaho/ghostty/2bb232f7920749fd09ab47d8fdecfcac8565a5af";
       flake = false;
     };
   };
