@@ -38,11 +38,6 @@ CHURN="$TESTS_DIR/helpers/kitty-placement-churn.py"
 MARKER="/tmp/cmux-$APP_ID_SUFFIX-churn.done"
 rm -f "$MARKER"
 
-if ! ldd "$APP" 2>/dev/null | grep -q libghostty-gtk; then
-    skip "kitty placement race" "$APP does not link the Ghostty shim (CMUX_GHOSTTY=1 swift build)"
-    finish
-fi
-
 INSTANCE_ENV=(CMUX_TERM=ghostty)
 if [ -n "${CMUX_TEST_SHIM_DIR:-}" ]; then
     [ -f "$CMUX_TEST_SHIM_DIR/lib/libghostty-gtk.so" ] || {
@@ -60,8 +55,20 @@ for pid in $(pgrep -x cmux-adw 2>/dev/null); do
         | grep -q "^CMUX_APP_ID=$APP_ID$" && { APP_PID="$pid"; break; }
 done
 [ -n "$APP_PID" ] || { echo "$SUITE_NAME: instance pid not found" >&2; exit 2; }
-SHIM=$(grep -o '/[^ ]*libghostty-gtk\.so' "/proc/$APP_PID/maps" 2>/dev/null | sort -u | head -1)
-info "pid $APP_PID, shim loaded from ${SHIM:-?}"
+# Ask the RUNNING instance what it mapped rather than `ldd "$APP"`: the Nix
+# set's bin/cmux-adw is a shell wrapper with no DT_NEEDED of its own, and
+# the map is the truth about which shim is under test anyway.
+SHIM=""
+for _ in $(seq 1 10); do
+    SHIM=$(grep -o '/[^ ]*libghostty-gtk\.so' "/proc/$APP_PID/maps" 2>/dev/null | sort -u | head -1)
+    [ -n "$SHIM" ] && break
+    sleep 0.5
+done
+if [ -z "$SHIM" ]; then
+    skip "kitty placement race" "the instance did not load libghostty-gtk.so (VTE-only build? CMUX_GHOSTTY=1 swift build)"
+    finish
+fi
+info "pid $APP_PID, shim loaded from $SHIM"
 
 WS=$(cx current-workspace 2>/dev/null | grep -oE 'workspace:[0-9]+' | head -1)
 SURF=$(first_surface_ref "$WS")
