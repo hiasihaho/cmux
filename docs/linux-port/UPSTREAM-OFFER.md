@@ -16,6 +16,29 @@ port found. Timing matters: that knowledge is worth most while their
 Linux GUI plans are still unformed. See COMPARISON.md for the three-way
 concept survey behind this reasoning.
 
+**Stamp check — 2026-12-18 (supersedes the one below; facts only, measured
+with `git fetch upstream`):**
+- Upstream moved **~16,000 commits** past our `linux-port` base
+  (`25dc913922f1`, 2026-07-16); PR numbers are past #86,600. Any PR from
+  this fork needs a catch-up merge first — the July one took 16,853 commits
+  and a day.
+- Still **no Linux GUI frontend**: `cmux-tui/frontends/` holds only `web`
+  (last touched 2026-10-02); no GTK/libadwaita anywhere in the tree; no
+  Nix files (`flake.nix`/`default.nix`/`shell.nix`) outside the ghostty
+  submodule.
+- **New and directly relevant:** since 2026-11-27 (#57848) a CI ratchet
+  builds every first-party Swift target on Linux —
+  `scripts/ci/linux_swift_target_census.py`, baseline
+  `scripts/ci/linux_swift_targets.json`: **63 of 260 targets**, up from
+  30 — with a `Packages/Shared/CmuxLinuxCompat` package (a `Darwin` enum
+  forwarding to Glibc, `SQLite3` mapped to system libsqlite3,
+  `String(localized:defaultValue:)` for corelibs Foundation, a digest-only
+  `SHA256`) — the same shims this port grew ad hoc. Workflows
+  `linux-swift-targets.yml`, `linux-tests.yml`, `cmux-tui-linux-bench.yml`.
+- A separate Linux project exists: **limux** (github.com/am-will/limux, MIT,
+  0.1.38, "GPU-accelerated terminal workspace manager for Linux"). Not
+  affiliated with manaflow as far as its package metadata says.
+
 **Stamp check — done 2026-08-21** (COMPARISON.md refreshed the same
 day): upstream moved 322 commits since the survey, 83 in `cmux-tui/`,
 and **no Linux GUI frontend exists** — `frontends/` still holds only

@@ -6202,3 +6202,54 @@ flake, do not move the daily yet. Nine build traps recorded there.
 Found on the way, not Nix: the suites inherit `GHOSTTY_RESOURCES_DIR` from
 a standalone-Ghostty shell, which false-redded `session-persistence-smoke`
 2/2 on the Fedora build (28/28 unset). GAPS row added.
+
+## 2026-12-18 — after the Nix spike: focus crash, shim GL RUNPATH, harness hygiene
+
+hias's call after the spike: go fully Nix, keep the flake on linux-port
+(merged `07bcf2a0ddc`), and fix what the spike found. Four commits:
+
+1. **Harness: never inherit `GHOSTTY_*`/`LIMUX_*`** (`103d1241356`).
+   `lib.sh start_instance` and `scratch.sh start` scrub them (as
+   `~/.local/bin/cmux-f45` did). Red before: `session-persistence-smoke`
+   27/1, 2 of 2, on a good Fedora build run from a standalone Ghostty
+   terminal; green after: 28/0 with the variable still in the caller's env.
+   `ghostty-eager-spawn-latch` lost a `GHOSTTY_RESOURCES_DIR` that pointed
+   at a path that never existed.
+2. **Release window focus before removing a closed workspace's tree**
+   (`a931d7c3d178`). The closed-tab path in `TerminalStackWidget.sync`
+   lacked the guard the skeleton-rebuild path already had; both now share
+   `releaseWindowFocus(inside:)`. Trigger: Ghostty surfaces that failed to
+   initialize leave focus on a split's GtkPaned, whose last ref is then the
+   window's focus. Red: `browser-profile-smoke` on the Nix set, SIGSEGV
+   3/3. Green: 14/0 twice, no core dumps — with 9 `GLInitFailed` surfaces
+   still present, i.e. the app now survives failed surfaces.
+3. **Nix shim: libglvnd in the RUNPATH** (`2d862f8770eb`). Ghostty's glad
+   loader dlopen()s `libGL.so.1`/`libOpenGL.so.0`/`libEGL.so.1` by name
+   and the shim needs none of them, so a Nix process resolved them only if
+   something else had loaded libglvnd first. `patchelf --add-rpath` in
+   postFixup (after shrink-rpath). `GLInitFailed` 9 → 0.
+4. **Harness: resolve Ghostty resources on purpose** (`f5dc7aeae038`).
+   Scrubbing exposed what the inherited variable had masked: a worktree
+   build without a checked-out ghostty submodule cannot self-locate its
+   resources, so cwd/prompt assertions fail (session-persistence 27/1,
+   settings 5/1 on the fixes worktree). Resolution order:
+   `CMUX_TEST_GHOSTTY_RESOURCES_DIR` → self-locate → main checkout's
+   share dir (announced). Both suites green in the worktree.
+
+Gates on the committed tree: Nix set 218 passed / 0 failed / 7 skipped;
+Fedora build of the branch 217 / 0 / 8. Both from the committed tree.
+
+**Ruled out on the way** (for the GL failures): a missing GBM backend
+path, GTK's Vulkan renderer (`GSK_RENDERER=ngl`), host libraries inside
+the Nix process (only the locale archive is mapped). And `GDK_DISABLE=gl`
+does NOT reproduce the crash on Fedora — Ghostty then fails earlier
+(`GLAreaError`, no context), which leaves focus elsewhere.
+
+**Trap:** exporting Nix Mesa paths (`GBM_BACKENDS_PATH`,
+`LIBGL_DRIVERS_PATH`) into a suite's environment crashed the HOST Xvfb —
+the env-leak blocker, demonstrated by accident. Set such variables for
+the app only (a wrapper), never for the harness.
+
+**Not done:** the daily still runs the pre-fix binary (`3806d8d8b`);
+promote is hias's checkpoint. Env hygiene for pane shells (the last Nix
+blocker) is unstarted.

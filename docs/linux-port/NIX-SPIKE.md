@@ -164,6 +164,14 @@ provide, here by construction.
 
 ## Recommendation
 
+**Update, same evening:** blocker 1 is fixed on both sides — cmux-adw
+releases window focus before dropping a closed workspace's tree (the
+crash), and the shim carries libglvnd in its RUNPATH (the GL failures:
+glad dlopen()s libGL.so.1 by name, which a Nix process resolved only by
+luck). browser-profile-smoke on the set: 14/0, GLInitFailed 0. Blocker 2
+(env leakage into panes) is what remains. hias's direction after the
+spike: go fully Nix.
+
 **Do not move the daily to the Nix set yet; keep the flake.** It already
 proves the main point — the port builds and runs on a toolchain the
 distro does not control (a newer Swift and GTK than Fedora's, zero source

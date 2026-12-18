@@ -78,7 +78,13 @@ start)
     # Hermetic config, like the suite harness: a user-level ghostty theme
     # typo pops a modal dialog over the window and eats pointer probes.
     # Pass XDG_CONFIG_HOME=... as an extra arg to override deliberately.
-    env -u WAYLAND_DISPLAY DISPLAY="$display" GDK_BACKEND=x11 \
+    # The caller's Ghostty identity must not leak in (see tests/lib.sh
+    # start_instance): GHOSTTY_RESOURCES_DIR would override the self-locate.
+    scrub=()
+    while IFS= read -r name; do
+        scrub+=(-u "$name")
+    done < <(compgen -e | grep -E '^(GHOSTTY_|LIMUX_)' || true)
+    env -u WAYLAND_DISPLAY "${scrub[@]}" DISPLAY="$display" GDK_BACKEND=x11 \
         CMUX_APP_ID="$(app_id "$tag")" \
         CMUX_SOCKET_PATH="$(sock_path "$tag")" \
         CMUX_SESSION_PATH="$state_dir/session.json" \

@@ -36,6 +36,8 @@
   wayland-scanner,
   wayland-protocols,
   removeReferencesTo,
+  patchelf,
+  libglvnd,
   src,
   rev ? "unknown",
 }:
@@ -66,6 +68,7 @@ stdenv.mkDerivation {
     wayland-scanner
     wayland-protocols
     removeReferencesTo
+    patchelf
   ];
   buildInputs = import "${src}/nix/build-support/build-inputs.nix" {
     inherit pkgs lib stdenv;
@@ -103,6 +106,19 @@ stdenv.mkDerivation {
     # hashes; Ghostty's own source lines in a panic stay readable.
     remove-references-to -t ${zig_0_15} "$out/lib/libghostty-gtk.so"
     runHook postInstall
+  '';
+
+  # Ghostty's glad loader dlopen()s libGL.so.1 / libOpenGL.so.0 /
+  # libEGL.so.1 BY NAME, and the shim has no DT_NEEDED on any of them, so
+  # in a Nix process that only resolves if something else happened to load
+  # libglvnd first. On Fedora /etc/ld.so.cache always finds it; here it
+  # failed nondeterministically: eight GLInitFailed surfaces after a
+  # browser+terminal session restore (2026-12-18, browser-profile-smoke).
+  # dlopen searches the CALLING object's RUNPATH, so libglvnd goes into the
+  # shim's — after fixupPhase, whose shrink-rpath would drop a directory
+  # no DT_NEEDED entry uses.
+  postFixup = ''
+    patchelf --add-rpath ${libglvnd}/lib "$out/lib/libghostty-gtk.so"
   '';
 
   meta.description = "Ghostty GTK embedding shim for cmux-adw";

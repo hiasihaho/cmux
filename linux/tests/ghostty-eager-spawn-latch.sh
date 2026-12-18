@@ -29,11 +29,12 @@ info() { echo "== $1"; }
 
 require_tools python3
 
-# Ghostty backend + shim resources. The eager-spawn path only runs for
-# Ghostty surfaces (CMUX_TERM=ghostty).
+# Ghostty backend. The eager-spawn path only runs for Ghostty surfaces
+# (CMUX_TERM=ghostty). No GHOSTTY_RESOURCES_DIR: the old value pointed at
+# $ROOT/ghostty — $ROOT is linux/ here, so a path that never existed —
+# and a set variable switches off the app's own self-locate.
 INSTANCE_ENV=(
     CMUX_TERM=ghostty
-    GHOSTTY_RESOURCES_DIR="$ROOT/ghostty/zig-out/share/ghostty"
 )
 start_xvfb
 start_instance || exit 2

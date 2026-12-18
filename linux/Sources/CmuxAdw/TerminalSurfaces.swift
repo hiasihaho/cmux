@@ -591,6 +591,14 @@ struct TerminalStackWidget: AdwaitaWidget {
         let liveTabs = Set(tabs.map(\.id))
         for tabId in shapes.keys where !liveTabs.contains(tabId) {
             if let child = gtk_stack_get_child_by_name(stack, tabId.uuidString) {
+                // Same focus-ref trap as the skeleton rebuild below. It bites
+                // here when the window's focus sits on a split's GtkPaned —
+                // which is where focus lands when the workspace's Ghostty
+                // surfaces failed to initialize (no GLArea to focus). The next
+                // ghosttyGrabFocus then disposed the closed tree mid-focus
+                // and SIGSEGVed in gtk_widget_unparent (2026-12-18, the Nix
+                // set's browser-profile-smoke, 3/3).
+                releaseWindowFocus(inside: child)
                 gtk_stack_remove(stack, child)
             }
             shapes.removeValue(forKey: tabId)
@@ -636,19 +644,7 @@ struct TerminalStackWidget: AdwaitaWidget {
             if let existing,
                let parent = gtk_widget_get_parent(existing),
                OpaquePointer(parent) == stack {
-                // The window's focus reference can be the LAST ref keeping
-                // this subtree alive: destroying it then defers the paned's
-                // dispose to the next focus change, which runs mid-focus-
-                // iteration and segfaults inside gtk_widget_focus_move
-                // (observed: gtk_window_root_set_focus → g_object_unref →
-                // gtk_paned_dispose → crash). Point focus elsewhere first.
-                if let root = gtk_widget_get_root(existing) {
-                    let window = UnsafeMutableRawPointer(root).assumingMemoryBound(to: GtkWindow.self)
-                    if let focus = gtk_window_get_focus(window),
-                       gtk_widget_is_ancestor(focus, existing) != 0 || focus == existing {
-                        gtk_window_set_focus(window, nil)
-                    }
-                }
+                releaseWindowFocus(inside: existing)
                 gtk_stack_remove(stack, existing)
             }
             // Zoomed: build only that pane. The other containers stay
@@ -771,6 +767,22 @@ struct TerminalStackWidget: AdwaitaWidget {
         }
         balanceFreshDividers(gtk_paned_get_start_child(paned), path: path + "0", restored: positions, tabId: tabId)
         balanceFreshDividers(gtk_paned_get_end_child(paned), path: path + "1", restored: positions, tabId: tabId)
+    }
+
+    /// Call before removing `subtree` from the window. The window's focus
+    /// reference can be the LAST ref keeping a removed subtree alive:
+    /// removing it then defers the subtree's dispose to the next focus
+    /// change, which runs mid-focus-iteration and segfaults (observed:
+    /// gtk_window_root_set_focus → g_object_unref → gtk_paned_dispose →
+    /// gtk_widget_unparent). Pointing focus elsewhere first lets the
+    /// subtree die right here, outside any focus move.
+    private func releaseWindowFocus(inside subtree: UnsafeMutablePointer<GtkWidget>) {
+        guard let root = gtk_widget_get_root(subtree) else { return }
+        let window = UnsafeMutableRawPointer(root).assumingMemoryBound(to: GtkWindow.self)
+        if let focus = gtk_window_get_focus(window),
+           gtk_widget_is_ancestor(focus, subtree) != 0 || focus == subtree {
+            gtk_window_set_focus(window, nil)
+        }
     }
 
     private func detachFromParent(_ widget: UnsafeMutablePointer<GtkWidget>) {

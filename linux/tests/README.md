@@ -50,6 +50,18 @@ which produced a stretch of unexplained failures on 2026-07-21. A virtual
 display removes the variable and makes `screenshot` work, so UI can be
 asserted rather than eyeballed. `CMUX_TEST_XVFB=0` disables it.
 
+**Instances never inherit the caller's Ghostty identity** (2026-12-18).
+`start_instance` scrubs every `GHOSTTY_*`/`LIMUX_*` variable: run from a
+standalone Ghostty terminal, the old harness handed every instance THAT
+Ghostty's `GHOSTTY_RESOURCES_DIR` and a good build false-redded. Resources
+are resolved on purpose instead: `CMUX_TEST_GHOSTTY_RESOURCES_DIR` if set,
+else the app's own self-locate, else (a worktree without a checked-out
+ghostty submodule) the main checkout's `ghostty/zig-out/share/ghostty`,
+announced with a NOTE. `CMUX_TEST_BUILD_DIR=<dir>` points the suites at
+another build (`<dir>/debug/{cmux-adw,cmux}`) — a worktree's `.build`, a
+`--scratch-path` build, or a Nix set (`linux/scripts/nix-set.sh`; its
+`debug -> bin` layout exists for this).
+
 **Skips are not passes.** When a precondition is missing a suite calls
 `skip`, which prints, counts separately, and never fails the run — so a
 missing precondition can never masquerade as a product failure, nor as
