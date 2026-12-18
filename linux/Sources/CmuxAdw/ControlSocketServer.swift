@@ -55,7 +55,25 @@ final class ControlSocketServer {
         // A client hanging up mid-response must not kill the app.
         signal(SIGPIPE, SIG_IGN)
 
-        let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue), 0)
+        // A second launch of the same app (the desktop starter clicked while
+        // cmux runs) gets here BEFORE GApplication hands the activation to
+        // the running instance and exits. Unlinking and rebinding the path
+        // then left the running instance serving a socket nobody could reach
+        // — CLI, agent hooks and `cmux notify` went dark (second-launch-smoke,
+        // 2026-12-18). Never take over a socket somebody still answers on.
+        if Self.isServed(path) {
+            FileHandle.standardError.write(Data(
+                "cmux: control socket \(path) is served by a running instance — not taking it over\n".utf8))
+            started = false
+            // Not ours: a later stop() must not unlink the running
+            // instance's socket file.
+            self.path = ""
+            return
+        }
+
+        // CLOEXEC: pane shells and every other child must not inherit the
+        // listening socket (a leaked copy kept a dead instance's path bound).
+        let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue | SOCK_CLOEXEC.rawValue), 0)
         guard fd >= 0 else {
             FileHandle.standardError.write(Data("cmux: cannot create control socket\n".utf8))
             return
@@ -99,6 +117,27 @@ final class ControlSocketServer {
         thread.start()
     }
 
+    /// True when something accepts connections on `path` right now. A stale
+    /// file from a crashed instance refuses (ECONNREFUSED) and is fair game.
+    private static func isServed(_ path: String) -> Bool {
+        let probe = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue | SOCK_CLOEXEC.rawValue), 0)
+        guard probe >= 0 else { return false }
+        defer { close(probe) }
+        var addr = sockaddr_un()
+        addr.sun_family = sa_family_t(AF_UNIX)
+        let pathBytes = Array(path.utf8)
+        guard pathBytes.count < MemoryLayout.size(ofValue: addr.sun_path) else { return false }
+        withUnsafeMutableBytes(of: &addr.sun_path) { raw in
+            raw.copyBytes(from: pathBytes)
+        }
+        let result = withUnsafePointer(to: &addr) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockaddrPtr in
+                connect(probe, sockaddrPtr, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        return result == 0
+    }
+
     func stop() {
         if listenFD >= 0 { close(listenFD) }
         if !path.isEmpty { unlink(path) }
@@ -112,6 +151,9 @@ final class ControlSocketServer {
                 if errno == EINTR { continue }
                 break
             }
+            // accept4(SOCK_CLOEXEC) is not visible to Swift's Glibc import;
+            // a client connection must not leak into children either.
+            _ = fcntl(clientFD, F_SETFD, FD_CLOEXEC)
             let thread = Thread { [weak self] in self?.handleConnection(clientFD) }
             thread.name = "cmux-control-client"
             thread.start()
